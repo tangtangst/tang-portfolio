@@ -9,8 +9,10 @@
   const arrival = home.querySelector('.arrival');
   const status = home.querySelector('[role="status"]');
   const pointer = document.querySelector('.pointer');
+  const trail=makePointerTrail(document.querySelector('.pointer-trail'));
   const enterWork=home.querySelector('.enter-work');
   function restoreHome(){
+    tangAudio.quiet();
     tangAudio.fx('back');
     home.inert=false;
     home.dataset.state='done';
@@ -100,6 +102,7 @@
   function hidePointer() {
     mousePosition=null;
     pointer.hidden=true;
+    trail.clear();
     orbit.leave();
     if (home.dataset.state==='done') aim(0,0);
     document.body.classList.remove('using-mouse');
@@ -113,7 +116,16 @@
       const distance=Math.hypot(dx,dy,110*size);
       aim(dx/distance,dy/distance);
     }
-    if(event.pointerType!=='mouse') return;
+    if(event.pointerType!=='mouse'){
+      if(!pointer.hidden){
+        pointer.hidden=true;
+        mousePosition=null;
+        document.body.classList.remove('using-mouse');
+        trail.clear();
+      }
+      return;
+    }
+    if(event.type==='pointermove')trail.move(event.clientX,event.clientY);
     mousePosition={x:event.clientX,y:event.clientY};
     pointer.hidden=false;
     document.body.classList.add('using-mouse');
@@ -137,6 +149,9 @@
   canvas.addEventListener('wheel',event=>{
     if(home.dataset.state!=='done'||event.ctrlKey) return;
     const delta=Math.abs(event.deltaY)>Math.abs(event.deltaX)?event.deltaY:event.deltaX;
+    if(!delta)return;
+    // Share the orbit's tick cooldown so tiny scrolls respond without double hits.
+    tangAudio.fx('tick',delta>0?1.07:.93);
     orbit.turn(Math.max(-.65,Math.min(.65,delta*(event.deltaMode===1 ? .095 : .004))));
     aim(gaze.targetX,gaze.targetY);
   },{passive:true});
@@ -548,6 +563,7 @@
       }
       return;
     }
+    const before=time;
     // Follow the mixed track through slow frames. Silent/blocked browsers
     // still advance the original animation independently.
     if(!document.hidden){
@@ -557,6 +573,11 @@
     }
     previous=now;
     if(reduced.matches) time=duration;
+    if(active&&!reduced.matches){
+      if(before<9.62&&time>=9.62&&time<10.28)tangAudio.fx('rainbow',.96);
+      if(before<11.39&&time>=11.39&&time<11.98)tangAudio.fx('prizes');
+      if(before<12.07&&time>=12.07&&time<12.83)tangAudio.fx('icons');
+    }
     paint();
     if(time<duration) {
       requestAnimationFrame(tick);

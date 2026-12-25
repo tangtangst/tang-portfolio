@@ -336,7 +336,8 @@ function makeProjects(home,orbit,onExit) {
     if(!ready){
       const before=elapsed;
       elapsed=reduced.matches?enterEnd:Math.min(enterEnd,elapsed+dt/1000);
-      if(before<1.27&&elapsed>=1.27&&!reduced.matches)tangAudio.fx('fan');
+      if(before<.3&&elapsed>=.3&&!reduced.matches)tangAudio.fx('earFlick');
+      if(before<1.27&&elapsed>=1.27&&!reduced.matches)tangAudio.fx('ticketIn');
       pos=target=introPosition(elapsed);
       if(elapsed>=1.14)page.classList.add('ready');
       if(elapsed>=enterEnd)ready=true;

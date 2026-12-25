@@ -3,33 +3,41 @@ const tangAudio=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   // Keep one music element across scene changes so playback permission follows it.
   const music=new Audio();
-  const tracks={title:'arcade-idle.mp3?v=13',action:'arcade-play.mp3',bgm:'ambient.mp3'};
+  const tracks={title:'arcade-idle.mp3?v=13',action:'arcade-play.mp3?v=15',bgm:'ambient.mp3'};
   const accents={fill:new Audio('jelly-fill.wav'),coin:new Audio('jelly-coin.wav')};
   let muted=false,blocked=false,track=null,clock=null,resume=false,request=0;
   let ambientTime=0;
 
-  // Reuse short decoded samples. A change of selection, not every movement
-  // of the pointer, earns a sound. Each group has its own minimum interval.
+  // Minimum interval in ms, then layers: sample, gain, playback rate,
+  // delay in seconds, optional ending rate and stereo pan [start,end].
   const cues={
     hover:[130,['pop',.072,1.3]],
     letter:[55,['bloop',.115,1.15]],
-    tick:[128,['tap',.092,1.16]],
+    prizes:[400,['pop',.13,.92],['pop',.12,1.09,.078],['pop',.115,1.28,.156]],
+    icons:[450,['bloop',.16,.91,.04],['pop',.12,1.22,.18],['cursor',.125,1.15,.29]],
+    tick:[135,['cursor',.158,1]],
     back:[120,['pop',.125,1.18],['pop',.09,.89,.07]],
     wiggle:[370,['squeak',.165,1.18],['squeak',.13,1.46,.26]],
     heart:[400,['land',.16,1.3],['pop',.14,1.45,.115]],
+    rainbow:[450,['sparkle',.205,1.05]],
+    fall:[365,['bloop',.094,1.45,0,.77]],
+    impact:[148,['bubble',.128,1.24]],
+    bunnyLand:[330,['bounce',.164,.94],['pop',.076,1.18,.134]],
     toss:[195,['pop',.105,1]],
     grab:[90,['bloop',.15,1.1]],
     drop:[120,['land',.12,.96]],
     split:[200,['squeak',.16,1.35],['bonus',.14,1.28,.06]],
-    work:[400,['swish',.11,1.04],['bell',.078,1.22,.15]],
-    slide:[125,['tap',.115,1.1],['swish',.054,2.1]],
+    work:[400,['bounce',.151,1.23]],
+    earFlick:[300,['chirp',.068,1.19]],
+    ticketIn:[650,['swoosh',.179,.84,0,.42,[-.48,.42]],['swoosh',.10,.68,.32,.45,[.42,-.14]]],
+    slide:[125,['tap',.115,1.1]],
     ticket:[235,['swoosh',.122,.86]],
-    flip:[220,['snap',.105,1.4],['swish',.115,1.45,.14]],
+    flip:[220,['snap',.105,1.4],['cursor',.084,1.15,.14]],
     reveal:[500,['bonus',.115,1.18]],
     zoom:[100,['pop',.10,1.18]],
     camera:[300,['squeak',.10,.95]],
     flash:[300,['tap',.21,1.15],['snap',.125,1.68,.036]],
-    fan:[300,['swish',.092,1.12],['tap',.085,1.15,.15],['tap',.06,1.3,.24]],
+    fan:[300,['snap',.075,1.12],['tap',.085,1.15,.15],['tap',.06,1.3,.24]],
     photo:[100,['bloop',.12,1.25]],
     on:[100,['pop',.13,1.2]]
   };
@@ -61,15 +69,26 @@ const tangAudio=(()=>{
     const [gap,...layers]=cues[name],now=performance.now();
     if(now-(last.get(name)??-Infinity)<gap||voices.size>=8)return;
     last.set(name,now);
-    for(const [id,level,rate,delay=0] of layers){
+    for(const [id,level,rate,delay=0,endRate=rate,pan] of layers){
+      if(voices.size>=8)break;
       const source=context.createBufferSource(),gain=context.createGain();
       source.buffer=sample(id);
-      source.playbackRate.value=rate*pitch;
+      const start=context.currentTime+delay;
+      // A linear rate sweep consumes the buffer at its mean playback rate.
+      const end=start+2*source.buffer.duration/((rate+endRate)*pitch);
+      source.playbackRate.setValueAtTime(rate*pitch,start);
+      if(endRate!==rate)source.playbackRate.linearRampToValueAtTime(endRate*pitch,end);
       gain.gain.value=level;
-      source.connect(gain).connect(context.destination);
+      const stereo=pan&&context.createStereoPanner?.();
+      if(stereo){
+        stereo.pan.setValueAtTime(pan[0],start);
+        stereo.pan.linearRampToValueAtTime(pan[1],end);
+        gain.connect(stereo).connect(context.destination);
+      }else gain.connect(context.destination);
+      source.connect(gain);
       voices.add(source);
-      source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect()};
-      source.start(context.currentTime+delay);
+      source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect();stereo?.disconnect()};
+      source.start(start);
     }
   }
   function quiet(){
@@ -174,5 +193,5 @@ const tangAudio=(()=>{
   });
   update();
   const actionTime=()=>track==='action'&&!music.paused&&music.readyState>=2?music.currentTime:null;
-  return {play,stop,background,actionTime,fx,accent,stopAccent};
+  return {play,stop,background,actionTime,fx,quiet,accent,stopAccent};
 })();

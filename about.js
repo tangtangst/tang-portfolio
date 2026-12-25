@@ -45,6 +45,13 @@ function makeAbout(orbit,onClose){
   function resetPile(){
     seed=1823;cast.length=0;pieces();clock=0;particles=[];hold=null;lastPoint=null;
   }
+  // Each toy gets one landing, whether it meets the floor or the existing pile.
+  function land(b){
+    if(b.landed||reduced.matches)return;
+    b.landed=true;
+    if(b.bunny)tangAudio.fx('bunnyLand');
+    else tangAudio.fx('impact',1.16-b.size*.24+(b.start%0.23));
+  }
   function step(){
       const dt=1/hz;
       const live=cast.filter(b=>b.start<=clock/hz);
@@ -74,7 +81,7 @@ function makeAbout(orbit,onClose){
           if(b.x<b.r-edge){b.x=b.r-edge;b.vx=Math.abs(b.vx)*.38}
           if(b.x>960+edge-b.r){b.x=960+edge-b.r;b.vx=-Math.abs(b.vx)*.38}
           if(b.y>floor-b.r){
-            if(it===0&&b.vy>700&&!reduced.matches)tangAudio.fx('toss',.82+b.r/90);
+            if(it===0&&b.vy>700)land(b);
             b.y=floor-b.r;
             b.vy=b.vy>110?-b.vy*.265:Math.min(b.vy,0);
             b.spin=.82*b.spin+.07*b.vx/b.r;b.vx*=.84;
@@ -88,6 +95,10 @@ function makeAbout(orbit,onClose){
             a.x-=nx*sep*ma;a.y-=ny*sep*ma;b.x+=nx*sep*mb;b.y+=ny*sep*mb;
             const dvx=b.vx-a.vx,dvy=b.vy-a.vy,normal=dvx*nx+dvy*ny;
             if(normal>=0)continue;
+            if(it===0&&normal < -500&&Math.abs(ny)>.4){
+              const upper=ny>0?a:b;
+              if(upper.vy>500)land(upper);
+            }
             const impulse=-normal*(normal < -140?1.2:1);
             const slip=-dvx*ny+dvy*nx-b.spin*b.r-a.spin*a.r;
             const friction=Math.max(-.31*impulse,Math.min(.31*impulse,-slip*.29));
@@ -226,13 +237,19 @@ function makeAbout(orbit,onClose){
     awake=performance.now()+1950;
     animate();
   }
+  // Time these to the wipe and the two waves of toys, even if the picture loads slowly.
+  const introSounds=[[.32,'rainbow'],[1.81,'fall',1.06],[2.33,'fall',.9]];
   function tick(now){
     raf=0;
     if(root.hidden)return;
     const delta=bound(now-prev,0,55)*.001;prev=now;
     if(hold&&!hold.drag&&now-hold.began>=800)split();
     if(running){
+      const before=t;
       t=Math.min(pic.complete?4.6:.87,t+delta);
+      if(!reduced.matches){
+        for(const [at,cue,pitch] of introSounds)if(before<at&&t>=at)tangAudio.fx(cue,pitch);
+      }
       seek(t);
       if(t>=4.6)running=false;
     }else if(now<awake||hold){

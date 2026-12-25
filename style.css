@@ -58,6 +58,7 @@ footer { bottom: max(3vh, env(safe-area-inset-bottom)); text-align: center; poin
   .replay { animation: arrive .45s ease-out both; }
 }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+.pointer-trail { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 .pointer { position: fixed; left: -10px; top: -5px; width: 20px; height: 28px; z-index: 5; pointer-events: none; filter: drop-shadow(0 0 1px white); }
 .pointer i { position: absolute; top: 8px; left: 1px; width: 9px; height: 17px; border: 3px solid #151b50; border-right: 0; border-radius: 12px 0 0 12px; transform-origin: 100% 0; transform: rotate(9deg); transition: transform .13s; }
 .pointer i:nth-child(2) { transform: scaleX(-1) rotate(9deg); left: 0; transform-origin: 105% 0; }

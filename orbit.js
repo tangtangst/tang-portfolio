@@ -1,6 +1,7 @@
 // The toy, the cloud landing and the orbit all use the canvas's CSS pixel space.
 function makeOrbit(ctx,art) {
   const {shape,oval,box,navy}=art;
+  const decor=makeHomeDecor(ctx);
   let models;
   function prepareModels(){ return models??=makeToyModels(); }
   if(window.requestIdleCallback) requestIdleCallback(prepareModels,{timeout:1800});
@@ -32,8 +33,13 @@ function makeOrbit(ctx,art) {
     'M43 -25L16 -18C7 -32 -18 -26 -18 0Q-18 28 15 22V14H-1V-4H44V32Q28 46 0 46C-61 46 -61 -46 0 -46Q31 -46 43 -25Z'
   ].map(d=>new Path2D(d));
   const letters=glyphs.map(()=>({height:0,speed:0,inverse:null}));
-  function title(w,h,t) {
-    const s=Math.min(w/(862-312*clamp(1.42-w/h)),h/520);
+  function titleScale(w,h) {
+    return Math.min(w/(862-312*clamp(1.42-w/h)),h/520);
+  }
+  function badgeBottom(w,h) {
+    return .158*h+88.15*titleScale(w,h);
+  }
+  function title(w,h,t,s) {
     const positions=[-155,-52,52,157];
     const base=ctx.getTransform().a;
     const transforms=[];
@@ -98,6 +104,11 @@ function makeOrbit(ctx,art) {
     return moving;
   }
 
+  // Additional SVG silhouettes sit behind the two original cloud banks.
+  const cloudRim=[
+    new Path2D('M0 -.30Q.09 -.38 .187 -.25Q.241 -.29 .29 -.23Q.31 -.236 .326 -.22Q.387 -.295 .482 -.24Q.59 -.29 .64 -.216Q.655 -.25 .685 -.245Q.736 -.30 .807 -.257Q.896 -.38 1 -.32V1H0Z'),
+    new Path2D('M0 -.196Q.074 -.21 .122 -.139Q.207 -.21 .27 -.102Q.33 -.116 .39 -.061Q.44 -.084 .478 -.044Q.495 -.048 .513 -.036Q.55 -.079 .593 -.066Q.646 -.093 .718 -.11Q.764 -.181 .807 -.154Q.845 -.191 .88 -.17Q.94 -.246 1 -.242V1H0Z')
+  ];
   function clouds(w,h,front) {
     ctx.save();
     ctx.scale(w,h);
@@ -105,6 +116,7 @@ function makeOrbit(ctx,art) {
     const depth=Math.min(1,Math.max(.5,w/h*.65));
     ctx.translate(0,front?1:(y+98*size)/h+.225*depth);
     ctx.scale(1,depth);
+    shape(cloudRim[front?1:0],front?'#deefff':'#ffffff70');
     const path=front?
       'M0 -.177Q.076 -.2 .124 -.096Q.216 -.17 .276 -.044Q.39 -.104 .45 .012H.55Q.64 -.096 .722 -.053Q.76 -.151 .867 -.109Q.904 -.211 1 -.199V1H0Z':
       'M0 -.317C.056 -.353 .14 -.336 .185 -.231Q.257 -.27 .31 -.19Q.37 -.286 .492 -.225Q.585 -.27 .646 -.197Q.71 -.284 .796 -.244C.856 -.369 .954 -.364 1 -.313V1H0Z';
@@ -133,6 +145,8 @@ function makeOrbit(ctx,art) {
     ctx.fillStyle=fill;
     ctx.fillRect(0,0,w,h);
     const reveal=ease(t,11.23,12.23);
+    const s=titleScale(w,h);
+    decor.edges(w,h,reveal);
     if(reveal>0) {
       const narrow=clamp(1.46-w/h);
       ctx.save();
@@ -142,18 +156,24 @@ function makeOrbit(ctx,art) {
       shape(bunnyBackdrop,'#fff');
       ctx.restore();
     }
-    title(w,h,t);
+    decor.sky(w,h,s,reveal);
+    title(w,h,t,s);
+    decor.heading(w,h,s,ease(t,12.38,12.74));
   }
 
   function pose(w,h) {
     const size=Math.min(w/956,h/599)*(1+.72*clamp(1.36-w/h));
-    return {x:w/2,y:h*.535,size};
+    // Reserve the gap above both ears without shifting the portrait layout.
+    const extra=Math.max(0,badgeBottom(w,h)+.024*h+132*size-h*.535);
+    return {x:w/2,y:h*.535+extra*.58,size:size-extra*.42/132};
   }
   let shake=1,softMotion=false;
   function onRabbit(px,py,w,h) {
-    const {x,y,size}=pose(w,h);
-    const u=(px-x)/size,v=(py-y)/size;
     if(projected.some(p=>p.z>0&&Math.hypot(p.x-px,p.y-py)<p.r)) return false;
+    return insideBunny(px,py,pose(w,h));
+  }
+  function insideBunny(px,py,{x,y,size}) {
+    const u=(px-x)/size,v=(py-y)/size;
     return (u/100)**2+(v/68)**2<=1 ||
       (u/60)**2+((v-73)/47)**2<=1 ||
       ((Math.abs(u)-43)/37)**2+((v-108)/16)**2<=1 ||
@@ -225,9 +245,12 @@ function makeOrbit(ctx,art) {
   function toyHit(model,x,y) {
     const p=projected.find(p=>p.item.model===model&&!p.hidden);
     if(!p)return false;
+    // A rear toy is visible through the space between the ears, but the
+    // ears themselves and the face still belong to the rabbit.
+    if(p.z<0&&insideBunny(x,y,p.bunny))return false;
     const dx=x-p.x,dy=y-p.y,h=p.item.hover;
     const button=p.tag;
-    return Math.hypot(dx,dy+p.r*.35*h)<Math.max(23,p.r*(1.1+.25*h))||
+    return Math.hypot(dx,dy+p.lift)<Math.max(23,p.r*(1.1+.25*h))||
       (button&&h>.15&&Math.abs(x-button.x)<button.w/2&&y>p.y&&y<button.y+button.h/2);
   }
   // Keep the target under a direct pointer approach. Sideways
@@ -272,8 +295,7 @@ function makeOrbit(ctx,art) {
     if(pointer) {
       for(const p of projected) {
         if(!p.item.name||p.hidden||Math.abs(target-rotation)>.13) continue;
-        const d=Math.hypot(pointer.x-p.x,pointer.y-p.y);
-        if(d<p.r*(1+p.item.hover*.32)||toyHit(p.item.model,pointer.x,pointer.y)) focus=p.i;
+        if(toyHit(p.item.model,pointer.x,pointer.y))focus=p.i;
       }
     }
     if(focus>=0&&focus!==oldFocus)tangAudio.fx('hover',.94+focus*.04);
@@ -308,7 +330,7 @@ function makeOrbit(ctx,art) {
     const {item,x,y,r,a,intro}=p;
     const hover=item.hover;
     ctx.save();
-    ctx.translate(x,y-r*.35*hover);
+    ctx.translate(x,y-p.lift);
     const s=r/49*(1+hover*.19);
     ctx.scale(s,s);
     ctx.rotate(item.tilt+.09*Math.sin(2*a)-.17*hover+intro*.24);
@@ -316,7 +338,7 @@ function makeOrbit(ctx,art) {
     ctx.restore();
     if(hover>.01||intro>0) {
       ctx.save();
-      ctx.translate(x,y-r*.35*hover);
+      ctx.translate(x,y-p.lift);
       ctx.globalAlpha=Math.max(hover,Math.sin(intro*Math.PI));
       ctx.scale(s,s);
       ctx.rotate(hover>0?-.15:Math.PI*.86);
@@ -327,9 +349,9 @@ function makeOrbit(ctx,art) {
 
   function camera() {
     const p=projected.find(p=>p.item.model==='camera');
-    const {i,item,x,y,r,a,pitch,yaw}=p;
+    const {i,item,x,y,r,a,pitch,yaw,lift}=p;
     return {
-      x,y:y-r*.35*item.hover,scale:r/49*(1+item.hover*.19),
+      x,y:y-lift,scale:r/49*(1+item.hover*.19),
       roll:item.tilt+.09*Math.sin(2*a)-.17*item.hover,pitch,yaw:yaw-Math.round(yaw/tau)*tau,
       draw(c,yaw,pitch,size) {
         models.render([{i,item,yaw,pitch}],size,1,false);
@@ -339,7 +361,8 @@ function makeOrbit(ctx,art) {
   }
   function draw(w,h,t,gaze,omitCamera=false) {
     sky(w,h,t);
-    const {x,y,size}=pose(w,h);
+    const bunny=pose(w,h);
+    const {x,y,size}=bunny;
     const narrow=clamp((1.45-w/h)*1.12);
     const radiusX=w*(.399-.02*narrow);
     const radiusY=(.213+.013*narrow+.035*tilt)*h;
@@ -347,17 +370,20 @@ function makeOrbit(ctx,art) {
     const lens=.255+.05*narrow;
     const focal=Math.sqrt(1-lens*lens);
     const settle=ease(t,11.91,12.94);
+    const unit=Math.min(w*.051,h*.085)*(1+.27*narrow);
+    const badgeEdge=badgeBottom(w,h);
+    const rearClearance=Math.max(0,badgeEdge+1.055*unit-(cy-radiusY/(1+lens)));
     // Project a circle in a tilted plane. Divide x, y and size by the same
     // camera distance and paint the rear half before drawing the rabbit.
     function project(a) {
       const z=Math.cos(a), k=1/(1-lens*z);
-      return {x:x+Math.sin(a)*radiusX*focal*k,y:cy+radiusY*z*k,k,z};
+      return {x:x+Math.sin(a)*radiusX*focal*k,y:cy+radiusY*z*k+rearClearance*Math.max(0,-z)**3,k,z};
     }
-    const unit=Math.min(w*.051,h*.085)*(1+.27*narrow);
     projected=[];
     toys.forEach((item,i)=>{
       if(omitCamera&&item.model==='camera')return;
-      const phase=i*step+rotation;
+      // Start the ring with the star and camera in front and the heart between the ears.
+      const phase=i*step+rotation+Math.PI/3+.018;
       // Leave breathing room at both tangents, where the spacing compresses.
       const a=phase-.107*Math.sin(3*phase)+.085*narrow*Math.sin(2*phase);
       const p=project(a);
@@ -373,8 +399,9 @@ function makeOrbit(ctx,art) {
       const py=mix(initialY,p.y,spin)+h*.52*(1-jump)*(prize?1:0)-.05*h*Math.sin(Math.PI*jump)
         -(item.pop===0 ? .108*h*Math.sin(Math.PI*spin) : 0);
       const r=mix(unit*(prize?1.4:1),unit*item.size*p.k,spin);
-      const hidden=p.z<0&&Math.abs(px-x)<size*88&&py>y-116*size;
-      projected.push({item,i,x:px,y:py,z:p.z,r,a,intro:travel,hidden,behindCloud:prize&&jump<1});
+      const hidden=p.z<0&&Math.abs(px-x)<size*88&&py>y-66*size;
+      const lift=Math.min(.35*r*item.hover,Math.max(0,py-badgeEdge-1.24*r));
+      projected.push({item,i,x:px,y:py,z:p.z,r,a,intro:travel,bunny,lift,hidden,behindCloud:prize&&jump<1});
     });
     const twist=.34*Math.tanh((target-rotation)*2);
     for(const p of projected) {
