@@ -15,6 +15,7 @@ body { margin: 0; }
   width:36px; height:36px;
 }
 .intro-sound:not(.silent) .muted, .intro-sound.silent .waves { display:none; }
+.intro-sound:not(.pending) .play, .intro-sound.pending path:not(.play) { display:none; }
 .intro-sound:has(+ .home:is([data-state="loading"],[data-state="playing"],[data-state="done"])),
 body:has(.case-view:not([hidden])) .intro-sound { left:auto; right:2.5vw; transform:none; }
 @media (max-aspect-ratio:1/1), (max-width:600px) {

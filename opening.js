@@ -544,7 +544,7 @@
           requestAnimationFrame(tick);
         }
         else if(queued){queued=false;start()}
-        else tangAudio.play('title');
+        else tangAudio.accent('coin');
       }
       return;
     }

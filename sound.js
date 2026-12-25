@@ -1,12 +1,12 @@
 const tangAudio=(()=>{
   const button=document.querySelector('.intro-sound');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const clips={fill:new Audio('jelly-fill.wav'),title:new Audio('arcade-idle.mp3'),action:new Audio('arcade-play.mp3')};
-  const bgm=new Audio('ambient.mp3');
-  bgm.loop=true;
-  const key='tang-muted';
+  // Keep one music element across scene changes so playback permission follows it.
+  const music=new Audio();
+  const tracks={title:'arcade-idle.mp3?v=13',action:'arcade-play.mp3',bgm:'ambient.mp3'};
+  const accents={fill:new Audio('jelly-fill.wav'),coin:new Audio('jelly-coin.wav')};
   let muted=false,blocked=false,track=null,clock=null,resume=false,request=0;
-  try{muted=localStorage.getItem(key)==='1'}catch{}
+  let ambientTime=0;
 
   // Reuse short decoded samples. A change of selection, not every movement
   // of the pointer, earns a sound. Each group has its own minimum interval.
@@ -78,32 +78,40 @@ const tangAudio=(()=>{
   }
   function update(){
     button.hidden=false;
-    button.classList.toggle('silent',muted||blocked);
-    button.title=muted||blocked?'开启声音':'静音';
+    button.classList.toggle('silent',muted);
+    button.classList.toggle('pending',blocked&&!muted);
+    button.title=muted?'开启声音':blocked?'浏览器暂停了自动播放，轻点页面即可播放':'静音';
     button.setAttribute('aria-label',button.title);
+  }
+  function stopAccent(){
+    for(const sound of Object.values(accents))sound.pause();
+  }
+  function accent(name){
+    if(muted||document.hidden)return;
+    const sound=accents[name];
+    sound.currentTime=0;
+    sound.play().catch(()=>{}); // Never replay a missed effect after its animation.
   }
   function stop(){
     request++;
-    track?.pause();
+    stopAccent();
+    if(track==='bgm')ambientTime=music.currentTime;
+    music.pause();
     track=clock=null;
     resume=blocked=false;
     update();
   }
   function attempt(){
-    if(!track||track.ended)return;
+    if(!track||music.ended)return;
     if(document.hidden){resume=true;return}
     // When sound becomes available late, join the current frame.
-    if(clock&&track.paused){
-      const at=clock();
-      if(track===clips.fill&&at>=1.05)return;
-      track.currentTime=at;
-    }
+    if(clock&&music.paused)music.currentTime=clock();
     const token=++request;
-    track.muted=muted;
-    track.play().then(()=>{
+    music.muted=muted;
+    music.play().then(()=>{
       if(token!==request)return;
       blocked=false;
-      if(!muted&&!context&&(track===clips.title||track===bgm))unlock();
+      if(!muted&&!context)unlock();
       update();
     }).catch(error=>{
       if(token!==request||error.name==='AbortError')return;
@@ -113,27 +121,26 @@ const tangAudio=(()=>{
   }
   function play(name,position=null){
     stop();
-    if(reduced.matches)return;
-    track=clips[name];
+    if(reduced.matches&&name==='action')return;
+    track=name;
     clock=position;
-    track.currentTime=0;
+    music.loop=name==='bgm';
+    music.src=tracks[name];
+    if(music.loop&&ambientTime)music.currentTime=ambientTime;
     attempt();
   }
   // Keep one loop and its playhead across the gallery, tickets and detail views.
   function background(){
-    if(track===bgm)return;
-    stop();
-    track=bgm;
-    attempt();
+    if(track!=='bgm')play('bgm');
   }
-  clips.action.addEventListener('ended',()=>{
-    if(track===clips.action)background();
+  music.addEventListener('ended',()=>{
+    if(track==='title'||track==='action')background();
   });
   function activate(e){
     if(!e.isTrusted||button.contains(e.target)||muted)return;
     if(e.type==='keydown'&&(e.repeat||e.metaKey||e.altKey||e.ctrlKey))return;
     if(!context||context.state!=='running')unlock();
-    if(blocked&&!e.target.closest('.coin-button,.replay'))attempt();
+    if(track&&music.paused&&!music.ended)attempt();
   }
   for(const ev of ['pointerdown','pointerup','click','keydown'])
     document.addEventListener(ev,activate,true);
@@ -144,13 +151,12 @@ const tangAudio=(()=>{
   });
   button.addEventListener('click',()=>{
     muted=!(blocked||muted);
-    try{localStorage.setItem(key,muted?'1':'0')}catch{}
-    if(track)track.muted=muted;
-    if(muted)quiet();
+    music.muted=muted;
+    if(muted){quiet();stopAccent()}
     else{
       blocked=false;
       unlock();
-      if(track?.paused&&!track.ended)attempt();
+      if(track&&music.paused&&!music.ended)attempt();
       else fx('on');
     }
     update();
@@ -158,14 +164,15 @@ const tangAudio=(()=>{
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       quiet();
-      resume=!!track&&!track.paused;
-      track?.pause();
+      stopAccent();
+      resume=!!track&&!music.paused;
+      music.pause();
     }else if(resume){
       resume=false;
       attempt();
     }
   });
   update();
-  const actionTime=()=>track===clips.action&&!track.paused&&track.readyState>=2?track.currentTime:null;
-  return {play,stop,background,actionTime,fx};
+  const actionTime=()=>track==='action'&&!music.paused&&music.readyState>=2?music.currentTime:null;
+  return {play,stop,background,actionTime,fx,accent,stopAccent};
 })();

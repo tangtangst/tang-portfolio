@@ -1,7 +1,9 @@
 // Start before the large artwork scripts, then hand off to the original entry once.
 const finishWelcome=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  if(reduced.matches||['#works','#gallery','#about'].includes(location.hash))return next=>next();
+  if(['#works','#gallery','#about'].includes(location.hash))return next=>next();
+  tangAudio.play('title');
+  if(reduced.matches)return next=>next();
 
   const canvas=document.createElement('canvas');
   canvas.className='welcome';
@@ -117,7 +119,7 @@ const finishWelcome=(()=>{
     // Do not signal completion until the opening scene is ready.
     if(!ready)elapsed=Math.min(elapsed,1);
     if(ready&&(elapsed>=2||reduced.matches)){
-      tangAudio.stop();
+      tangAudio.stopAccent();
       canvas.remove();
       ready();
       return;
@@ -129,7 +131,7 @@ const finishWelcome=(()=>{
     elapsed=0;
     last=null;
     paint();
-    tangAudio.play('fill',()=>elapsed);
+    tangAudio.accent('fill');
     requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange',visibility);
