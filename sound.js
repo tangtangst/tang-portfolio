@@ -12,6 +12,7 @@ const tangAudio=(()=>{
   // Minimum interval in ms, then layers: sample, gain, playback rate,
   // delay in seconds, optional ending rate and stereo pan [start,end].
   const cues={
+    beatHit:[20,['beatHit',.56,1]],
     hover:[130,['pop',.072,1.3]],
     letter:[55,['bloop',.115,1.15]],
     prizes:[400,['pop',.13,.92],['pop',.12,1.09,.078],['pop',.115,1.28,.156]],
@@ -29,9 +30,9 @@ const tangAudio=(()=>{
     grab:[90,['bloop',.15,1.1]],
     drop:[120,['land',.12,.96]],
     split:[200,['squeak',.16,1.35],['bonus',.14,1.28,.06]],
-    work:[400,['bounce',.151,1.23]],
+    work:[400,['ears',.15,1]],
     earFlick:[300,['chirp',.068,1.19]],
-    ticketIn:[650,['swoosh',.179,.84,0,.42,[-.48,.42]],['swoosh',.10,.68,.32,.45,[.42,-.14]]],
+    ticketIn:[650,['ribbon',.39,1]],
     slide:[125,['tap',.115,1.1]],
     ticket:[235,['swoosh',.122,.86]],
     flip:[220,['snap',.105,1.4],['cursor',.084,1.15,.14]],
@@ -201,5 +202,5 @@ const tangAudio=(()=>{
   });
   update();
   const actionTime=()=>track==='action'&&!music.paused&&music.readyState>=2?music.currentTime:null;
-  return {play,stop,background,setThemeMusic,actionTime,fx,quiet,accent,stopAccent};
+  return {get muted(){return muted},play,stop,background,setThemeMusic,actionTime,fx,quiet,accent,stopAccent};
 })();

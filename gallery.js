@@ -100,7 +100,7 @@ function makeGallery(onClose) {
     card.style.zIndex=layer;
   }
   function arrange() {
-    const t=elapsed,center=h*(w<h?.52:.56);
+    const t=base?elapsed:elapsed-.12*(1-ease(elapsed,1.1,2.3)),center=h*(w<h?.52:.56);
     const current=mod(Math.round(position));
     const label=String(current+1).padStart(2,'0')+'  /  '+n;
     if(count.textContent!==label)count.textContent=label;
@@ -135,6 +135,13 @@ function makeGallery(onClose) {
     });
   }
   function render() {
+    if(!base&&elapsed<1.1){
+      content.hidden=true;
+      c.clearRect(0,0,w,h);
+      if(elapsed>=.56)backdrop();
+      drawRainbow(c,w,h,elapsed);
+      return;
+    }
     if(elapsed<.785){camera(elapsed);content.hidden=true}
     else {
       content.hidden=false;
@@ -182,7 +189,8 @@ function makeGallery(onClose) {
     previous=now;
     const before=elapsed,oldPhoto=Math.round(position);
     elapsed=reduced.matches?3.1:Math.min(3.1,elapsed+dt/1000);
-    if(before<.76&&elapsed>=.76)tangAudio.fx('flash');
+    if(base&&before<.76&&elapsed>=.76)tangAudio.fx('flash');
+    if(!base&&before<.32&&elapsed>=.32)tangAudio.fx('rainbow');
     if(before<1.92&&elapsed>=1.92)tangAudio.fx('fan');
     position=mix(position,target,reduced.matches?1:1-Math.exp(-dt/(drag?32:85)));
     if(ready()&&Math.round(position)!==oldPhoto)tangAudio.fx('slide',position>oldPhoto?1.12:.94);
@@ -211,7 +219,7 @@ function makeGallery(onClose) {
     onClose();
   }
   function enter(cameraPose) {
-    tangAudio.fx(reduced.matches?'flash':'camera');
+    tangAudio.fx(cameraPose?(reduced.matches?'flash':'camera'):'heart');
     if(!cards.length) {
       for(const [file,alt,focus] of items){
         const card=document.createElement('div'),img=new Image();

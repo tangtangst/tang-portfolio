@@ -1,0 +1,32 @@
+.tang-beat {
+  position:fixed;inset:0;z-index:4;overflow:hidden;outline:none;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(#ffb4d7,#ffe0f2)
+}
+.tang-beat[data-mode="entry"] {background:transparent}
+.tang-beat:is([data-mode="play"],[data-mode="pause"],[data-mode="result"]) {background:linear-gradient(#7ccfff,#becffb)}
+body:has(.tang-beat:not([hidden])) .intro-sound {display:none}
+.beat-frame {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(100vw,200dvh);height:min(100dvh,68vw);container-type:size;
+}
+.tang-beat[data-mode="entry"] .beat-frame {width:100%;height:100%}
+@media (pointer:coarse) and (orientation:landscape) {
+  .beat-frame {width:100%;height:100%}
+}
+@media (orientation:portrait) {
+  .beat-frame,.tang-beat[data-mode="entry"] .beat-frame {
+    width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)
+  }
+}
+.beat-frame canvas,.beat-frame img,.beat-ui {position:absolute;inset:0;width:100%;height:100%}
+.beat-frame img {pointer-events:none}
+.beat-ui {pointer-events:none}
+.beat-ui button {position:absolute;pointer-events:auto;padding:0;border:0;background:transparent;border-radius:6cqw;touch-action:none}
+body:not(.using-mouse) .beat-ui button {cursor:pointer}
+.beat-ui button:focus-visible {outline:.25cqw solid #57429f;outline-offset:.15cqw}
+.beat-ui button:hover {background:#ffffff22}
+.beat-ui button:active {background:#8950ab18}
+.beat-ui .beat-hotspot:is(:hover,:active) {background:transparent}
+.beat-ui .beat-pill {font:900 1.8cqw "Microsoft YaHei",sans-serif;color:white;background:#ed639f;border:.21cqw solid white;box-shadow:0 .32cqw #c93d85}
+.beat-ui .beat-pill:hover {background:#d94590}

@@ -336,8 +336,7 @@ function makeProjects(home,orbit,onExit) {
     if(!ready){
       const before=elapsed;
       elapsed=reduced.matches?enterEnd:Math.min(enterEnd,elapsed+dt/1000);
-      if(before<.3&&elapsed>=.3&&!reduced.matches)tangAudio.fx('earFlick');
-      if(before<1.27&&elapsed>=1.27&&!reduced.matches)tangAudio.fx('ticketIn');
+      if(before<1.13&&elapsed>=1.13&&!reduced.matches)tangAudio.fx('ticketIn');
       pos=target=introPosition(elapsed);
       if(elapsed>=1.14)page.classList.add('ready');
       if(elapsed>=enterEnd)ready=true;
@@ -413,7 +412,6 @@ function makeProjects(home,orbit,onExit) {
   }
   function enter() {
     if(active)return;
-    tangAudio.fx('work');
     lastHovered=null;
     active=true;
     last=elapsed=zoom=0;
@@ -428,6 +426,7 @@ function makeProjects(home,orbit,onExit) {
     size();
     // Start the bunny wipe with an empty ribbon, including on repeat visits.
     drawTickets([],ratio);
+    tangAudio.fx('work');
     canvas.focus({preventScroll:true});
     status.textContent='进入项目介绍。上下滚动浏览，按回车打开作品，按 Esc 返回。';
     for(const img of pictures) img.decode().then(schedule).catch(()=>{status.textContent='票券图片加载失败'});

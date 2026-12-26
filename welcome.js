@@ -1,7 +1,7 @@
 // Start before the large artwork scripts, then hand off to the original entry once.
 const finishWelcome=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  if(['#works','#gallery','#about'].includes(location.hash))return next=>next();
+  if(['#works','#gallery','#about','#beat'].includes(location.hash))return next=>next();
   tangAudio.play('title');
   if(reduced.matches)return next=>next();
 

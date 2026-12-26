@@ -14,17 +14,19 @@ function makeOrbit(ctx,art,skins) {
     const p=clamp((t-a)/(b-a));
     return p*p*(3-2*p);
   }
+  const labels={beat:'TANG BEAT!',projects:'项目介绍',about:'自我介绍',gallery:'设计之外',rainbowGallery:'设计之外'};
   const toys=[
-    {model:'coin',tilt:-.07,size:.91},
-    {model:'ticket',name:'项目介绍',tilt:-.17,size:1.03},
-    {model:'scissors',tilt:.32,size:.95},
-    {model:'heart',name:'自我介绍',tilt:-.09,size:1},
-    {model:'triangle',tilt:.12,size:1,pop:3},
-    {model:'donut',tilt:.17,size:.96,pop:2},
-    {model:'robot',tilt:-.16,size:1.02,pop:0},
-    {model:'star',tilt:.05,size:1.15,pop:1},
-    {model:'camera',name:'设计之外',tilt:.095,size:1.14}
+    {model:'coin',route:'beat',tilt:-.07,size:.91},
+    {model:'ticket',route:'projects',tilt:-.17,size:1.03},
+    {model:'scissors',route:'projects',tilt:.32,size:.95},
+    {model:'heart',route:'about',tilt:-.09,size:1},
+    {model:'triangle',route:'rainbowGallery',tilt:.12,size:1,pop:3},
+    {model:'donut',route:'about',tilt:.17,size:.96,pop:2},
+    {model:'robot',route:'beat',tilt:-.16,size:1.02,pop:0},
+    {model:'star',route:'projects',tilt:.05,size:1.15,pop:1},
+    {model:'camera',route:'gallery',tilt:.095,size:1.14}
   ];
+  for(const item of toys)item.name=labels[item.route];
 
   // A rounded, block-cut TANG with the same pink side walls as the opening.
   const glyphs=[
@@ -235,28 +237,31 @@ function makeOrbit(ctx,art,skins) {
     ctx.restore();
   }
 
-  let rotation=0,target=0,tilt=0,tiltGoal=0,focus=-1;
+  let rotation=0,target=0,focus=-1;
   let pointer=null, projected=[];
   const step=tau/toys.length;
   const offsets=[-.22,-.16,-.34,.26,.10,-.07,-.19,.26,.12];
   function reset() {
     lift.reset();
     shake=1;
-    rotation=target=tilt=tiltGoal=0;
+    rotation=target=0;
     pointer=null;
     focus=-1;
     projected=[];
     letters.forEach(l=>{ l.height=l.speed=0; l.over=false; l.inverse=null; });
-    toys.forEach(item=>{ item.hover=0; item.facing=null; });
+    toys.forEach(item=>{ item.hover=0; });
   }
   reset();
   function turn(delta) { target+=delta; }
-  const projectHit=(x,y)=>toyHit('ticket',x,y);
-  const cameraHit=(x,y)=>toyHit('camera',x,y);
-  const heartHit=(x,y)=>toyHit('heart',x,y);
-  function toyHit(model,x,y) {
-    const p=projected.find(p=>p.item.model===model&&!p.hidden);
-    if(!p)return false;
+  // Use the same front-to-back hit order for labels, hover and taps.
+  function toyAt(x,y) {
+    for(let i=projected.length-1;i>=0;i--){
+      const p=projected[i];
+      if(!p.hidden&&toyHit(p,x,y))return p;
+    }
+  }
+  function routeAt(x,y){return toyAt(x,y)?.item.route}
+  function toyHit(p,x,y) {
     // A rear toy is visible through the space between the ears, but the
     // ears themselves and the face still belong to the rabbit.
     if(p.z<0&&insideBunny(x,y,p.bunny))return false;
@@ -265,32 +270,14 @@ function makeOrbit(ctx,art,skins) {
     return Math.hypot(dx,dy+p.lift)<Math.max(23,p.r*(1.1+.25*h))||
       (button&&h>.15&&Math.abs(x-button.x)<button.w/2&&y>p.y&&y<button.y+button.h/2);
   }
-  // Keep the target under a direct pointer approach. Sideways
-  // passes still rotate the orbit, and touch swipes always drive the ring.
-  function approaching(model,x,y) {
-    const p=projected.find(p=>p.item.model===model&&!p.hidden);
-    if(!p)return false;
-    const vx=x-pointer.x,vy=y-pointer.y,dx=p.x-x,dy=p.y-y;
-    const speed=Math.hypot(vx,vy);
-    return vx*dx+vy*dy>0&&Math.abs(dx*vy-dy*vx)<speed*(p.r*1.25+8);
-  }
   function move(x,y,w,h,start,touch) {
-    const now=performance.now();
-    if(!start&&pointer) {
-      const dx=(x-pointer.x)/w;
-      // A slow approach can settle on a toy. A quick sweep turns the ring.
-      const speed=Math.abs(dx)*1000/Math.max(8,now-pointer.time);
-      const gain=touch ? 5.7 : mix(focus<0 ? 1.35 : .48,5.85,ease(speed,.15,1.2));
-      if(!touch&&(projectHit(x,y)||cameraHit(x,y)||heartHit(x,y)))target=rotation;
-      else turn(dx*gain*(!touch&&['ticket','camera','heart'].some(name=>approaching(name,x,y)) ? .06 : 1));
-    }
-    tiltGoal=clamp(y/h)-.5;
-    pointer={x,y,time:now};
+    // Mouse position only controls gaze and feedback, never the carousel.
+    if(touch&&!start&&pointer?.touch)turn((x-pointer.x)/w*5.7);
+    pointer={x,y,touch};
   }
   function leave() {
     pointer=null;
     focus=-1;
-    tiltGoal=0;
   }
   function advance(dt,reduce,w,h) {
     const lifting=lift.advance(dt,reduce,pose(w,h));
@@ -300,17 +287,11 @@ function makeOrbit(ctx,art,skins) {
     const before=Math.round(rotation/step);
     rotation=mix(rotation,target,blend);
     if(before!==Math.round(rotation/step))tangAudio.fx('tick');
-    tilt=mix(tilt,tiltGoal,blend);
-    let moving=Math.abs(target-rotation)+Math.abs(tiltGoal-tilt)>.00015;
-    if(!moving) { rotation=target; tilt=tiltGoal; }
+    let moving=Math.abs(target-rotation)>.00015;
+    if(!moving) { rotation=target; }
     const oldFocus=focus;
     focus=-1;
-    if(pointer) {
-      for(const p of projected) {
-        if(!p.item.name||p.hidden||Math.abs(target-rotation)>.13) continue;
-        if(toyHit(p.item.model,pointer.x,pointer.y))focus=p.i;
-      }
-    }
+    if(pointer&&Math.abs(target-rotation)<=.13)focus=toyAt(pointer.x,pointer.y)?.i??-1;
     if(focus>=0&&focus!==oldFocus)tangAudio.fx('hover',.94+focus*.04);
     toys.forEach((item,i)=>{
       const goal=i===focus?1:0;
@@ -346,7 +327,7 @@ function makeOrbit(ctx,art,skins) {
     ctx.translate(x,y-p.lift);
     const s=r/49*(1+hover*.19);
     ctx.scale(s,s);
-    ctx.rotate(item.tilt+.09*Math.sin(2*a)-.17*hover+intro*.24);
+    ctx.rotate(item.tilt+.09*Math.sin(2*a)+intro*.24);
     models.draw(ctx,p.i);
     ctx.restore();
     if(hover>.01||intro>0) {
@@ -365,7 +346,7 @@ function makeOrbit(ctx,art,skins) {
     const {i,item,x,y,r,a,pitch,yaw,lift}=p;
     return {
       x,y:y-lift,scale:r/49*(1+item.hover*.19),
-      roll:item.tilt+.09*Math.sin(2*a)-.17*item.hover,pitch,yaw:yaw-Math.round(yaw/tau)*tau,
+      roll:item.tilt+.09*Math.sin(2*a),pitch,yaw:yaw-Math.round(yaw/tau)*tau,
       draw(c,yaw,pitch,size) {
         models.render([{i,item,yaw,pitch}],size,1,false);
         models.draw(c,i);
@@ -378,7 +359,7 @@ function makeOrbit(ctx,art,skins) {
     const {x,y,size}=bunny;
     const narrow=clamp((1.45-w/h)*1.12);
     const radiusX=w*(.399-.02*narrow);
-    const radiusY=(.213+.013*narrow+.035*tilt)*h;
+    const radiusY=(.213+.013*narrow)*h;
     const cy=h*(.546-.025*narrow);
     const lens=.255+.05*narrow;
     const focal=Math.sqrt(1-lens*lens);
@@ -419,16 +400,11 @@ function makeOrbit(ctx,art,skins) {
     const twist=.34*Math.tanh((target-rotation)*2);
     for(const p of projected) {
       const {i,a,item,intro}=p;
-      // Orbit and local rotation share an angle, including when slowing
-      // down at a tangent. Hover brings the nearest face toward the viewer.
-      const yaw=(a+offsets[i]+twist)*(1-intro);
-      // Hold the chosen turn direction through the hover, even at +/- pi.
-      if(!item.hover || item.facing===null) item.facing=Math.round(yaw/tau)*tau;
-      p.yaw=mix(yaw,item.facing,item.hover*.93);
-      p.pitch=.18+.13*Math.sin(a*2+i)+tilt*.23-.12*item.hover;
+      p.yaw=(a+offsets[i]+twist)*(1-intro);
+      p.pitch=.18+.13*Math.sin(a*2+i);
     }
     if(projected.length) {
-      const moving=settle<1||Math.abs(target-rotation)>.003||Math.abs(tiltGoal-tilt)>.009;
+      const moving=settle<1||Math.abs(target-rotation)>.003;
       prepareModels().render(projected,unit,ctx.getTransform().a,moving);
     }
     projected.sort((a,b)=>a.z-b.z);
@@ -451,5 +427,5 @@ function makeOrbit(ctx,art,skins) {
     if(t>=10.71&&lift.lifted) land(w,h,t,gaze);
     for(const p of projected) if(p.item.name&&p.item.hover>.01&&!p.hidden) tag(p,w,h);
   }
-  return {lift,pose,draw,advance,reset,move,leave,turn,onRabbit,wiggle,projectHit,cameraHit,heartHit,camera,bunnyBackdrop};
+  return {lift,pose,draw,advance,reset,move,leave,turn,onRabbit,wiggle,routeAt,camera,bunnyBackdrop};
 }

@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fcfcfc">
-  <title>TANG · 个人作品集</title>
+  <title>汤思彤个人作品集</title>
+  <meta property="og:title" content="汤思彤个人作品集">
+  <meta name="apple-mobile-web-app-title" content="汤思彤个人作品集">
+  <link rel="stylesheet" href="beat/game.css?v=34">
   <link rel="stylesheet" href="style.css?v=17">
   <link rel="stylesheet" href="skins/skins.css?v=24">
   <link rel="stylesheet" href="skins/spring.css?v=24">
@@ -21,12 +24,13 @@
     </button>
   <main class="home" data-state="loading">
     <header><span class="signature">TANG<span>.</span></span><span>个人作品集</span></header>
-    <h1 class="sr-only">TANG 的个人作品集</h1>
+    <h1 class="sr-only">汤思彤个人作品集</h1>
     <div class="stage">
       <canvas aria-hidden="true"></canvas>
       <button type="button" class="coin-button" aria-label="轻点星星币，开始播放 TANG 的开场动画" disabled></button>
     </div>
     <section class="arrival sr-only" aria-labelledby="about-title" hidden>
+      <button class="enter-beat" type="button">TANG BEAT! 音游</button>
       <button class="enter-about" type="button">自我介绍</button>
       <button class="enter-work" type="button">项目介绍</button>
       <button class="enter-gallery" type="button">设计之外</button>
@@ -120,9 +124,13 @@
   <div class="pointer" aria-hidden="true" hidden>
     <i></i><i></i><b></b>
   </div>
+  <template id="portfolio-scripts">
   <script src="toy-samples.js?v=15"></script>
-  <script src="sound.js?v=25"></script>
-  <script src="welcome.js?v=13"></script>
+  <script src="project-sounds.js"></script>
+  <script src="rainbow.js"></script>
+  <script src="beat/hit.js"></script>
+  <script src="sound.js?v=30"></script>
+  <script src="welcome.js?v=26"></script>
   <script src="skins/skins.js?v=25"></script>
   <script src="skins/christmas.js?v=25"></script>
   <script src="skins/spring.js?v=25"></script>
@@ -131,13 +139,54 @@
   <script src="toy-models.js"></script>
   <script src="home-decor.js?v=25"></script>
   <script src="rabbit-lift.js?v=25"></script>
-  <script src="orbit.js?v=25"></script>
+  <script src="orbit.js?v=30"></script>
   <script src="ticket-art.js"></script>
   <script src="details.js"></script>
-  <script src="projects.js?v=15"></script>
-  <script src="gallery.js"></script>
-  <script src="about.js?v=15"></script>
+  <script src="projects.js?v=30"></script>
+  <script src="gallery.js?v=30"></script>
+  <script src="about.js?v=30"></script>
   <script src="pointer-trail.js?v=19"></script>
-  <script src="opening.js?v=25"></script>
+  <script src="beat/charts.js?v=28"></script>
+  <script src="beat/title.js?v=30"></script>
+  <script src="beat/game.js?v=33"></script>
+  <script src="opening.js?v=30"></script>
+  </template>
+  <script>
+    (() => {
+      const url = new URL(location.href);
+      const phone = matchMedia('(pointer: coarse)').matches ||
+        (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 600);
+      if (phone && !(window.self !== window.top && url.searchParams.has('landscape-frame'))) {
+        // Rotate a single viewport so canvas hit tests and native scrolling
+        // stay in the same coordinates. Resizing never restarts the game.
+        const viewport = document.createElement('div');
+        viewport.style.cssText = 'position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:hidden';
+        const frame = document.createElement('iframe');
+        frame.title = document.title;
+        frame.allow = 'autoplay; fullscreen';
+        frame.style.cssText = 'position:absolute;top:50%;left:50%;border:0;display:block';
+        document.body.replaceChildren(viewport);
+        function fit() {
+          const w = viewport.clientWidth, h = viewport.clientHeight;
+          frame.style.width = Math.max(w,h) + 'px';
+          frame.style.height = Math.min(w,h) + 'px';
+          frame.style.transform = 'translate(-50%,-50%)' + (h>w ? ' rotate(90deg)' : '');
+        }
+        fit();
+        new ResizeObserver(fit).observe(viewport);
+        url.searchParams.set('landscape-frame', '1');
+        frame.src = url.href;
+        viewport.append(frame);
+        return;
+      }
+      // Keep dependency order and start audio/animation only in the visible document.
+      for (const item of document.getElementById('portfolio-scripts').content.querySelectorAll('script')) {
+        const script = document.createElement('script');
+        script.async = false;
+        script.src = item.src;
+        document.body.append(script);
+      }
+    })();
+  </script>
 </body>
 </html>

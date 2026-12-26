@@ -30,6 +30,21 @@
   const projects=makeProjects(home,orbit,restoreHome);
   const gallery=makeGallery(restoreHome);
   const about=makeAbout(orbit,restoreHome);
+  const beat=makeTangBeat(()=>{
+    restoreHome();
+    tangAudio.background();
+  });
+  function openBeat(){
+    if(home.dataset.state!=='done')return;
+    cancelAnimationFrame(gazeFrame);
+    gazeFrame=0;
+    home.dataset.state='beat';
+    home.inert=true;
+    replay.hidden=true;
+    tangAudio.stop();
+    beat.enter();
+  }
+  home.querySelector('.enter-beat').addEventListener('click',openBeat);
   function openAbout() {
     if(home.dataset.state!=='done')return;
     tangAudio.background();
@@ -41,19 +56,19 @@
     about.enter();
   }
   home.querySelector('.enter-about').addEventListener('click',openAbout);
-  function openGallery() {
+  function openGallery(rainbow=false) {
     if(home.dataset.state!=='done')return;
     tangAudio.background();
-    const camera=orbit.camera();
+    const camera=rainbow?null:orbit.camera();
     cancelAnimationFrame(gazeFrame);
     gazeFrame=0;
-    home.dataset.state='gallery';
+    home.dataset.state=rainbow?'rainbow-gallery':'gallery';
     home.inert=true;
     replay.hidden=true;
     paint();
     gallery.enter(camera);
   }
-  home.querySelector('.enter-gallery').addEventListener('click',openGallery);
+  home.querySelector('.enter-gallery').addEventListener('click',()=>openGallery());
   function openProjects() {
     if(home.dataset.state!=='done')return;
     tangAudio.background();
@@ -64,6 +79,8 @@
     projects.enter();
   }
   enterWork.addEventListener('click',openProjects);
+  const destinations={beat:openBeat,projects:openProjects,about:openAbout,
+    gallery:openGallery,rainbowGallery:()=>openGallery(true)};
   let pressPoint=null;
   canvas.addEventListener('pointerdown',event=>{
     pressPoint=event.button===0&&home.dataset.state==='done'?event:null;
@@ -72,9 +89,8 @@
   canvas.addEventListener('click',event=>{
     if(!pressPoint||Math.hypot(pressPoint.clientX-event.clientX,pressPoint.clientY-event.clientY)>10)return;
     pressPoint=null;
-    if(orbit.projectHit(event.clientX,event.clientY))openProjects();
-    else if(orbit.cameraHit(event.clientX,event.clientY))openGallery();
-    else if(orbit.heartHit(event.clientX,event.clientY))openAbout();
+    const route=orbit.routeAt(event.clientX,event.clientY);
+    destinations[route]?.();
   });
   let tapStart=null, lastTap=null;
   function hitsBunny(e) {
@@ -185,7 +201,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const duration = 13.08;
   const entryDuration=.94;
-  const preview=['#works','#gallery','#about'].includes(location.hash);
+  const preview=['#works','#gallery','#about','#beat'].includes(location.hash);
   let entry=reduced.matches||preview?entryDuration:0;
   let queued=false,wasWiping=false;
   const drawTitle=makeLetters(ctx);
@@ -616,7 +632,7 @@
     if(mousePosition) orbit.move(mousePosition.x,mousePosition.y,width,height,true,false);
     arrival.hidden=replay.hidden=false;
     replay.focus({preventScroll:true});
-    status.textContent='欢迎来到 TANG 的个人作品集。移动鼠标、滑动屏幕或按左右方向键转动图标。拖动可以拎起小兔子，双击它会抖两下。';
+    status.textContent='欢迎来到 TANG 的个人作品集。滚动鼠标滚轮、滑动屏幕或按左右方向键转动图标。拖动可以拎起小兔子，双击它会抖两下。';
   }
   function start() {
     if(active) return;
@@ -661,7 +677,8 @@
       coin.hidden=true;
       time=duration;
       tick(performance.now());
-      if(location.hash==='#gallery')openGallery();
+      if(location.hash==='#beat')openBeat();
+      else if(location.hash==='#gallery')openGallery();
       else if(location.hash==='#about')openAbout();
       else openProjects();
     }

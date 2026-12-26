@@ -187,16 +187,7 @@ function makeAbout(orbit,onClose){
     ctx.restore();
   }
   function wave(t){
-    c.save();c.scale(1,H/540);
-    for(const [start,exit,color] of [[.12,1.06,'#ff924e'],[.218,.97,'#fd79ad'],[.316,.88,'#ffcd38']]){
-      if(t<start||t>exit+.36)continue;
-      const enter=ease(t,start,start+.44),out=ease(t,exit,exit+.36);
-      const y=780*(1-enter)-60-820*out;
-      const curve=220*Math.sin(Math.PI*enter);
-      const depth=290*Math.sin(Math.PI*out);
-      c.fillStyle=color;c.beginPath();c.moveTo(0,y);c.quadraticCurveTo(480,y-curve*2,960,y);c.lineTo(960,y+665);c.quadraticCurveTo(480,y+665+depth*2,0,y+665);c.closePath();c.fill();
-    }
-    c.restore();
+    drawRainbow(c,960,H,t,.32);
     if(t<1.08){
       c.save();c.globalAlpha=ease(t,.52,.695)*(1-ease(t,.91,1.06));
       label("HI, I'M TANG SI TONG",480,H/2+(1-ease(t,.5,.68))*31,Math.min(65,47*Math.max(1,H/940)),'#152253','center',900);c.restore();
