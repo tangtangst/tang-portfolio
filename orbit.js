@@ -1,7 +1,8 @@
 // The toy, the cloud landing and the orbit all use the canvas's CSS pixel space.
-function makeOrbit(ctx,art) {
+function makeOrbit(ctx,art,skins) {
   const {shape,oval,box,navy}=art;
-  const decor=makeHomeDecor(ctx);
+  const decor=makeHomeDecor(ctx,skins);
+  const lift=makeRabbitLift(ctx,skins);
   let models;
   function prepareModels(){ return models??=makeToyModels(); }
   if(window.requestIdleCallback) requestIdleCallback(prepareModels,{timeout:1800});
@@ -68,6 +69,12 @@ function makeOrbit(ctx,art) {
           ctx.translate(0,2.1);
           shape(glyphs[i],null,'#ffb1d6',2.3);
         }
+      }
+    }
+    if(skins.current.letter) {
+      for(const {i,m} of transforms) {
+        ctx.setTransform(base*m.a,base*m.b,base*m.c,base*m.d,base*m.e,base*m.f);
+        skins.current.letter(ctx,i);
       }
     }
     ctx.restore();
@@ -169,6 +176,7 @@ function makeOrbit(ctx,art) {
   }
   let shake=1,softMotion=false;
   function onRabbit(px,py,w,h) {
+    if(lift.lifted)return insideBunny(px,py,lift.pose(pose(w,h)));
     if(projected.some(p=>p.z>0&&Math.hypot(p.x-px,p.y-py)<p.r)) return false;
     return insideBunny(px,py,pose(w,h));
   }
@@ -181,7 +189,7 @@ function makeOrbit(ctx,art) {
   }
   function wiggle() { shake=0; }
   function land(w,h,t,gaze) {
-    const {x,y,size}=pose(w,h);
+    const {x,y,size}=lift.pose(pose(w,h));
     const drop=clamp((t-10.81)/.24);
     const bounce=Math.sin(Math.PI*ease(t,11.05,11.32))*.55+Math.sin(Math.PI*ease(t,11.32,11.51))*.16;
     const squash=Math.sin(Math.PI*ease(t,11.045,11.17))*.10+Math.sin(Math.PI*ease(t,11.32,11.42))*.035;
@@ -189,7 +197,7 @@ function makeOrbit(ctx,art) {
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(size,size);
-    const lift=48*(1-drop*drop)+bounce*26;
+    const landingLift=48*(1-drop*drop)+bounce*26;
     if(t<11.72) {
       const release=ease(t,10.71,11.01);
       const retract=ease(t,10.82,11.72);
@@ -200,13 +208,16 @@ function makeOrbit(ctx,art) {
       ctx.restore();
     }
     ctx.save();
-    ctx.translate(0,122-lift);
+    ctx.translate(0,122-landingLift);
     // Two swings from the feet, with softer ear motion as the toy settles.
     const sway=shake<1 ? Math.sin(2*tau*shake)*(1-.42*shake)*(softMotion ? .22 : 1) : 0;
     ctx.rotate(sway*.105);
     ctx.scale(1+squash,1-squash);
     ctx.translate(0,-122);
-    art.rabbit(gaze.x,gaze.y,flutter+sway*.45);
+    ctx.translate(0,-48);
+    ctx.rotate(-.10*lift.kick);
+    ctx.translate(0,48);
+    art.rabbit(gaze.x,gaze.y,flutter+sway*.45+lift.kick,skins.current,ease(t,10.81,11.1));
     ctx.restore();
     const puff=ease(t,11.05,11.48);
     if(puff>0&&puff<1) {
@@ -229,6 +240,7 @@ function makeOrbit(ctx,art) {
   const step=tau/toys.length;
   const offsets=[-.22,-.16,-.34,.26,.10,-.07,-.19,.26,.12];
   function reset() {
+    lift.reset();
     shake=1;
     rotation=target=tilt=tiltGoal=0;
     pointer=null;
@@ -280,7 +292,8 @@ function makeOrbit(ctx,art) {
     focus=-1;
     tiltGoal=0;
   }
-  function advance(dt,reduce) {
+  function advance(dt,reduce,w,h) {
+    const lifting=lift.advance(dt,reduce,pose(w,h));
     softMotion=reduce;
     shake=Math.min(1,shake+dt/570);
     const blend=reduce?1:1-Math.exp(-dt/104);
@@ -305,7 +318,7 @@ function makeOrbit(ctx,art) {
       if(Math.abs(item.hover-goal)>.002) moving=true;
       else item.hover=goal;
     });
-    return letterMotion(dt,reduce)||moving||shake<1;
+    return letterMotion(dt,reduce)||moving||shake<1||lifting;
   }
   function tag(p,w,h) {
     const {x,y,r,item}=p;
@@ -420,18 +433,23 @@ function makeOrbit(ctx,art) {
     }
     projected.sort((a,b)=>a.z-b.z);
     for(const p of projected) if(p.behindCloud) drawToy(p);
-    clouds(w,h,false);
-    clouds(w,h,true);
+    if(skins.current.clouds)skins.current.clouds(ctx,w,h,bunny);
+    else {
+      clouds(w,h,false);
+      clouds(w,h,true);
+    }
     for(const p of projected) {
       if(p.behindCloud) continue;
       const {r,x,y,z}=p;
       oval(x,Math.min(h-r*.23,y+r*(.97+Math.max(0,z)*.22)),r*.88,r*.16,'rgba(39,92,180,'+(.22*settle)+')');
       if(z<0) drawToy(p);
     }
-    oval(x,y+119*size,(77+15*ease(t,10.81,11.05))*size,13*size,'#335fb34d');
-    if(t>=10.71) land(w,h,t,gaze);
+    oval(x,y+119*size,(77+15*ease(t,10.81,11.05))*size*lift.shadow,13*size*lift.shadow,'#335fb34d');
+    if(t>=10.71&&!lift.lifted) land(w,h,t,gaze);
     for(const p of projected) if(p.z>=0&&!p.behindCloud) drawToy(p);
+    lift.drawDrops(w,h,size);
+    if(t>=10.71&&lift.lifted) land(w,h,t,gaze);
     for(const p of projected) if(p.item.name&&p.item.hover>.01&&!p.hidden) tag(p,w,h);
   }
-  return {pose,draw,advance,reset,move,leave,turn,onRabbit,wiggle,projectHit,cameraHit,heartHit,camera,bunnyBackdrop};
+  return {lift,pose,draw,advance,reset,move,leave,turn,onRabbit,wiggle,projectHit,cameraHit,heartHit,camera,bunnyBackdrop};
 }

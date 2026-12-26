@@ -6,7 +6,8 @@ const tangAudio=(()=>{
   const tracks={title:'arcade-idle.mp3?v=13',action:'arcade-play.mp3?v=15',bgm:'ambient.mp3'};
   const accents={fill:new Audio('jelly-fill.wav'),coin:new Audio('jelly-coin.wav')};
   let muted=false,blocked=false,track=null,clock=null,resume=false,request=0;
-  let ambientTime=0;
+  let ambientSource=tracks.bgm;
+  const positions=new Map();
 
   // Minimum interval in ms, then layers: sample, gain, playback rate,
   // delay in seconds, optional ending rate and stereo pan [start,end].
@@ -18,6 +19,7 @@ const tangAudio=(()=>{
     tick:[135,['cursor',.158,1]],
     back:[120,['pop',.125,1.18],['pop',.09,.89,.07]],
     wiggle:[370,['squeak',.165,1.18],['squeak',.13,1.46,.26]],
+    tug:[90,['squeak',.19,1.1],['pop',.07,.87,.022]],
     heart:[400,['land',.16,1.3],['pop',.14,1.45,.115]],
     rainbow:[450,['sparkle',.205,1.05]],
     fall:[365,['bloop',.094,1.45,0,.77]],
@@ -114,7 +116,7 @@ const tangAudio=(()=>{
   function stop(){
     request++;
     stopAccent();
-    if(track==='bgm')ambientTime=music.currentTime;
+    if(track==='bgm')positions.set(music.getAttribute('src'),music.currentTime);
     music.pause();
     track=clock=null;
     resume=blocked=false;
@@ -144,13 +146,19 @@ const tangAudio=(()=>{
     track=name;
     clock=position;
     music.loop=name==='bgm';
-    music.src=tracks[name];
-    if(music.loop&&ambientTime)music.currentTime=ambientTime;
+    music.src=music.loop?ambientSource:tracks[name];
+    if(music.loop&&positions.has(ambientSource))music.currentTime=positions.get(ambientSource);
     attempt();
   }
   // Keep one loop and its playhead across the gallery, tickets and detail views.
   function background(){
     if(track!=='bgm')play('bgm');
+  }
+  function setThemeMusic(source=tracks.bgm,restart=false){
+    if(source===ambientSource)return;
+    if(restart)positions.delete(source);
+    ambientSource=source;
+    play('bgm');
   }
   music.addEventListener('ended',()=>{
     if(track==='title'||track==='action')background();
@@ -193,5 +201,5 @@ const tangAudio=(()=>{
   });
   update();
   const actionTime=()=>track==='action'&&!music.paused&&music.readyState>=2?music.currentTime:null;
-  return {play,stop,background,actionTime,fx,quiet,accent,stopAccent};
+  return {play,stop,background,setThemeMusic,actionTime,fx,quiet,accent,stopAccent};
 })();

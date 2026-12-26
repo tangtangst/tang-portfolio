@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="756" viewBox="0 0 110 252">
+  <defs>
+    <linearGradient id="red" x2=".85" y2=".85"><stop stop-color="#ed203b"/><stop offset=".56" stop-color="#ee3247"/><stop offset="1" stop-color="#ff3842"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff3a2"/><stop offset="1" stop-color="#ffdd70"/></linearGradient>
+  </defs>
+  <path d="M55 4V98M55 193V244" stroke="#f12641" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M47 102V94C47 83 63 83 63 94V102" stroke="#ffdb73" stroke-width="3" fill="none"/>
+  <ellipse cx="55" cy="147" rx="52.3" ry="42" fill="url(#red)" stroke="#ff7582"/>
+  <path d="M40 109C18 123 16 168 40 185M70 109C92 123 94 168 70 185M54 109V186" stroke="#ffd562" fill="none" stroke-width="2"/>
+  <g fill="url(#gold)" stroke="#fff1a3">
+    <rect x="34" y="97" width="42" height="14" rx="7"/>
+    <rect x="35" y="183" width="40" height="13" rx="6.5"/>
+  </g>
+  <circle cx="55" cy="204" r="5.6" fill="url(#red)"/>
+  <circle cx="55" cy="217" r="7.5" fill="#ffe17c"/>
+  <path d="M48.4 230C49 221 61 221 61.6 230V249Q59 253 55 250Q51 253 48.4 249Z" fill="url(#red)"/>
+  <path d="M55 239V250" stroke="#e2243d"/>
+</svg>

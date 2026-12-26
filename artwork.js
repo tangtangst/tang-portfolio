@@ -217,7 +217,7 @@ function makeArtwork(ctx) {
 
   // Rabbit origin is the centre of the head. Turn is the amount of visible
   // three-quarter profile. A zero value gives a symmetric frontal pose.
-  function rabbit(turn,pitch=0,kick=0) {
+  function rabbit(turn,pitch=0,kick=0,skin=null,reveal=1) {
     const blush='#ff9ed0', shadow='#ed76af', light='#ffbcdc';
     ctx.save();
     ctx.rotate(-.15*kick);
@@ -229,6 +229,7 @@ function makeArtwork(ctx) {
     oval(0,72,58,45,shadow);
     oval(-3,66,55,39,blush);
     oval(-19,48,28,9,light,-.22);
+    skin?.body?.(ctx,reveal);
     ctx.restore();
     ctx.save();
     ctx.translate(0,-65);
@@ -256,6 +257,7 @@ function makeArtwork(ctx) {
       box(x-eyeWidth/2,14+pitch*19-height/2,eyeWidth,height,11,navy);
     }
     ctx.restore();
+      skin?.head?.(ctx,reveal);
     ctx.restore();
   }
   function claw(gap,loaded,turn=0,pitch=0,kick=0,release=0) {

@@ -3,7 +3,12 @@
   const canvas = home.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
   const art = makeArtwork(ctx);
-  const orbit = makeOrbit(ctx,art);
+  const skins = homeSkins.mount(home,refresh,()=>{
+    if(!gazeFrame && !active)paint();
+  });
+  const orbit = makeOrbit(ctx,art,skins);
+  const {lift}=orbit;
+  new MutationObserver(()=>lift.reset()).observe(home,{attributeFilter:['data-state','data-skin']});
   const coin = home.querySelector('.coin-button');
   const replay = home.querySelector('.replay');
   const arrival = home.querySelector('.arrival');
@@ -84,7 +89,13 @@
     if(hitsBunny(e)&&!e.sourceCapabilities?.firesTouchEvents) shakeRabbit();
   });
   canvas.addEventListener('pointerdown',e=>{
-    tapStart=e.pointerType==='touch'&&e.isPrimary&&hitsBunny(e)?e:null;
+    const grab=e.isPrimary&&e.button===0&&hitsBunny(e);
+    if(grab){
+      lift.begin(e);
+      canvas.setPointerCapture(e.pointerId);
+      orbit.leave();
+    }
+    tapStart=e.pointerType==='touch'&&grab?e:null;
     if(!tapStart) lastTap=null;
   });
   canvas.addEventListener('pointerup',e=>{
@@ -99,7 +110,17 @@
     } else lastTap=e;
   });
   let mousePosition=null;
+  canvas.addEventListener('lostpointercapture',e=>{
+    if(e.pointerId===lift.id){
+      lift.end();
+      if(home.dataset.state==='done')aim(0,0);
+    }
+  });
   function hidePointer() {
+    if(lift.id!=null){
+      lift.end();
+      tapStart=pressPoint=null;
+    }
     mousePosition=null;
     pointer.hidden=true;
     trail.clear();
@@ -108,7 +129,13 @@
     document.body.classList.remove('using-mouse');
   }
   function trackPointer(event) {
-    if (home.dataset.state==='done') {
+    if(home.dataset.state==='done'&&event.pointerId===lift.id){
+      if(event.type==='pointermove'&&lift.move(event,orbit.pose(width,height),width,height)){
+        pressPoint=tapStart=lastTap=null;
+      }
+      if(event.type==='pointerup')lift.end();
+      aim(0,lift.held?-.35:0);
+    }else if(home.dataset.state==='done'&&lift.id==null){
       const {x,y,size}=orbit.pose(width,height);
       orbit.move(event.clientX,event.clientY,width,height,
         event.type==='pointerdown',event.pointerType!=='mouse');
@@ -146,8 +173,8 @@
       event.preventDefault();
     }
   });
-  canvas.addEventListener('wheel',event=>{
-    if(home.dataset.state!=='done'||event.ctrlKey) return;
+  home.querySelector('.stage').addEventListener('wheel',event=>{
+    if(home.dataset.state!=='done'||event.ctrlKey||lift.held) return;
     const delta=Math.abs(event.deltaY)>Math.abs(event.deltaX)?event.deltaY:event.deltaX;
     if(!delta)return;
     // Share the orbit's tick cooldown so tiny scrolls respond without double hits.
@@ -198,7 +225,7 @@
   }
   function follow(now) {
     const blend=reduced.matches ? 1 : 1-Math.exp(-Math.max(0,now-gazeTime)/92);
-    const spinning=orbit.advance(Math.max(1,now-gazeTime),reduced.matches);
+    const spinning=orbit.advance(Math.max(1,now-gazeTime),reduced.matches,width,height);
     gazeTime=now;
     gaze.x=mix(gaze.x,gaze.targetX,blend);
     gaze.y=mix(gaze.y,gaze.targetY,blend);
@@ -589,7 +616,7 @@
     if(mousePosition) orbit.move(mousePosition.x,mousePosition.y,width,height,true,false);
     arrival.hidden=replay.hidden=false;
     replay.focus({preventScroll:true});
-    status.textContent='欢迎来到 TANG 的个人作品集。移动鼠标、滑动屏幕或按左右方向键转动图标。双击中间的小兔子，它会抖两下。';
+    status.textContent='欢迎来到 TANG 的个人作品集。移动鼠标、滑动屏幕或按左右方向键转动图标。拖动可以拎起小兔子，双击它会抖两下。';
   }
   function start() {
     if(active) return;

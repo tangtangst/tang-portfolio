@@ -1,0 +1,46 @@
+/* Reserve one sound-button width and a gap at the right of the home stage. */
+.skin-controls {
+  display:none;
+  position:absolute;
+  top:max(2vh,env(safe-area-inset-top));
+  right:calc(2.5vw + 48px);
+  gap:8px;
+}
+.home[data-state="done"] .skin-controls { display:flex; }
+.skin-switch {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  height:38px;
+  padding:0 14px 0 10px;
+  font:700 14px/1 "Microsoft YaHei","PingFang SC",sans-serif;
+  white-space:nowrap;
+  color:#aa356d;
+  background:#fff5f9f5;
+  border:1px solid #ffcde3;
+  border-radius:999px;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.skin-switch:hover { background:#ffdaeb; }
+.skin-switch:active { background:#ffcde3; }
+.skin-switch:focus-visible { outline-offset:2px; }
+.skin-switch[data-target="classic"]::before {
+  content:"";
+  width:1.25em;
+  height:1.25em;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aa356d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5v6h6M4 11a8 8 0 1 1 2 7'/%3E%3C/svg%3E");
+}
+@media (max-width:800px) {
+  .skin-controls { right:calc(2.5vw + 45px); }
+  .skin-switch { font-size:13px; padding:0 10px; gap:4px; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .skin-controls { top:3px; right:calc(2.5vw + 39px); }
+  .skin-switch { height:32px; font-size:12px; }
+}
+@media (max-width:640px) and (max-height:600px) {
+  .skin-switch::before { display:none; }
+}

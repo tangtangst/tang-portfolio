@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="414" height="318" viewBox="0 0 138 106">
+  <defs>
+    <linearGradient id="silk" x2=".16" y2="1">
+      <stop stop-color="#ff6165"/><stop offset=".5" stop-color="#fc454c"/><stop offset="1" stop-color="#ed273e"/>
+    </linearGradient>
+    <linearGradient id="fur" x2="0" y2="1">
+      <stop stop-color="#fffdf2"/><stop offset="1" stop-color="#ffe7c7"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".15" y2="1">
+      <stop stop-color="#ffebbf"/><stop offset="1" stop-color="#ffb47c"/>
+    </linearGradient>
+    <g id="ear">
+      <path fill="url(#silk)" stroke="#ff8186" d="M-14 1C-15-18 13-18 14-1C15 15-13 20-14 1"/>
+      <path fill="#ee3344" d="M-11 1C-9-8 6-11 9 0L2 8Z"/>
+    </g>
+    <g id="eye">
+      <ellipse cy="1" rx="21" ry="19.5" fill="url(#fur)" stroke="#ffedd3" stroke-width="1.4"/>
+      <ellipse cy="1" rx="13" ry="13.2" fill="url(#rim)" stroke="#ffe1af"/>
+      <circle r="11.1" fill="#8d5644"/>
+      <circle cy=".4" r="9.6" fill="#563a33" stroke="#edba95" stroke-width="1.3"/>
+      <path d="M-7 2Q-5-9 5-6Q-.5-5-3 2Q-5 6-7 2" fill="#b88d75"/>
+      <circle cx="4" cy="-4" r="2.7" fill="#ffedda"/>
+      <path d="M-19-12C-26-14-22-21-16-23C-8-26 6-25 12-21Q17-17 11-14C-1-17-9-15-19-12" fill="url(#fur)" stroke="#fff5db" stroke-width="1.4"/>
+      <path d="M-18-16Q-9-21 6-19" fill="none" stroke="#ffd19c" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <path id="trim" d="M6 75C5 66 15 60 26 62Q39 56 52 61Q60 55 69 59Q81 55 87 60Q100 56 110 61C125 57 133 67 132 76C130 85 115 87 104 83Q91 86 80 82Q68 85 56 82Q40 87 30 82C18 86 6 84 6 75Z"/>
+  </defs>
+  <g transform="rotate(14 69 53)">
+    <use href="#ear" x="25" y="27"/>
+    <use href="#ear" x="109" y="27"/>
+    <path fill="url(#silk)" d="M11 71Q9 59 15 51C10 42 21 27 35 27Q42 11 62 16Q86 8 99 26Q120 24 121 47Q128 53 125 70Z"/>
+    <path fill="#ec343e" d="M48 30Q68 46 89 30L83 55H49Z"/>
+    <g fill="#ffab37" stroke="#ff813c" stroke-width="1.6">
+      <circle cx="68" cy="9" r="7"/>
+      <circle cx="59" cy="20" r="5.6"/>
+      <circle cx="77" cy="20" r="5.6"/>
+      <circle cx="68" cy="25" r="4.4"/>
+    </g>
+    <use href="#eye" x="41" y="47"/>
+    <use href="#eye" transform="translate(95 47) scale(-1 1)"/>
+    <use href="#trim" y="7" fill="#e84278" opacity=".57"/>
+    <use href="#trim" fill="url(#fur)" stroke="#fff9e8" stroke-width="1.4"/>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+.home[data-skin="spring"] .replay { display:none; }
+.skin-switch[data-target="spring"]::before {
+  content:"";
+  width:1.45em;
+  height:1.6em;
+  background:center/contain no-repeat url("spring/packet.svg");
+}
+@media (max-width:1080px) {
+  .skin-controls { gap:5px; }
+  .skin-switch { padding-inline:9px; font-size:13px; gap:3px; }
+}
+@media (max-width:900px) and (min-aspect-ratio: 4/5),
+       (max-height:570px) and (max-width:1050px) {
+  .skin-switch::before { display:none; }
+  .skin-switch { font-size:12px; padding-inline:8px; }
+}
+@media (max-height:460px) and (max-width:720px) {
+  .skin-switch { height:26px; font-size:11px; padding-inline:6px; }
+}
+@media (max-height:410px) and (max-width:680px) and (orientation:landscape) {
+  .skin-controls { left:2.5vw; justify-content:space-between; pointer-events:none; }
+  .skin-switch { pointer-events:auto; }
+}

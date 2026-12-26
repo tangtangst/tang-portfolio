@@ -1,6 +1,6 @@
 // Small, self-contained SVG layers. Composite them inside the existing canvas
 // so the rainbow, the claw and the rotating toys keep their original stacking.
-function makeHomeDecor(ctx) {
+function makeHomeDecor(ctx,skins) {
   function svg(w,h,body) {
     const image=new Image();
     const markup=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
@@ -67,13 +67,16 @@ function makeHomeDecor(ctx) {
     const u=s*.54;
     ctx.save();
     ctx.globalAlpha*=alpha;
-    stamp(glint,Math.max(.05*w,w/2-255*s),.168*h,30*u);
-    stamp(glint,Math.min(.95*w,w/2+267*s),.23*h,30*u);
-    stamp(glint,.076*w,.509*h,29*u);
-    stamp(glint,.673*w,.592*h,29*u);
-    stamp(arc,.196*w,.414*h,95*u);
-    stamp(arc,.781*w,.402*h,91*u,-.27);
-    stamp(arc,.8*w,.625*h,93*u,-.14);
+    if(skins.current.sky)skins.current.sky(ctx,w,h,s);
+    else {
+      stamp(glint,Math.max(.05*w,w/2-255*s),.168*h,30*u);
+      stamp(glint,Math.min(.95*w,w/2+267*s),.23*h,30*u);
+      stamp(glint,.076*w,.509*h,29*u);
+      stamp(glint,.673*w,.592*h,29*u);
+      stamp(arc,.196*w,.414*h,95*u);
+      stamp(arc,.781*w,.402*h,91*u,-.27);
+      stamp(arc,.8*w,.625*h,93*u,-.14);
+    }
     ctx.restore();
   }
   function heading(w,h,s,alpha) {
@@ -81,10 +84,13 @@ function makeHomeDecor(ctx) {
     const x=w/2,y=h*.158;
     ctx.save();
     ctx.globalAlpha*=alpha;
-    stamp(star,x-96*s,y-47*s,34*s);
-    stamp(star,x-80*s,y-28*s,20*s);
-    stamp(star,x+203*s,y-34*s,28*s);
+    if(!skins.current.sky){
+      stamp(star,x-96*s,y-47*s,34*s);
+      stamp(star,x-80*s,y-28*s,20*s);
+      stamp(star,x+203*s,y-34*s,28*s);
+    }
     stamp(badge,x,y+76*s,135*s);
+    skins.current.badge?.(ctx,x,y+76*s,s);
     ctx.restore();
   }
   return {edges,sky,heading};
