@@ -222,7 +222,7 @@ function makeArtwork(ctx) {
     ctx.save();
     ctx.rotate(-.15*kick);
     for (const side of [-1,1]) {
-      const foot=108+side*kick*9;
+      const foot=skin?.footY?.(side)??(108+side*kick*9);
       oval(42*side,foot,36,14,shadow,side*.1+kick*.2);
       oval(42*side,foot-3,35,13,blush,side*.1+kick*.2);
     }
@@ -238,7 +238,7 @@ function makeArtwork(ctx) {
     for (const side of [-1,1]) {
       ctx.save();
       ctx.translate(46*side-turn*14,-77);
-      ctx.rotate(side*.31+turn*.09+kick*.18);
+        ctx.rotate(side*(.31+(skin?.earSpread??0))+turn*.09+kick*.18);
       oval(0,0,21,57,shadow);
       oval(-3,-5,18,52,blush);
       oval(-8,-24,6,22,light);
@@ -254,7 +254,8 @@ function makeArtwork(ctx) {
       const eyeWidth=21-4*Math.max(0,turn*side);
       const x=side*(34-5*turn*turn)+turn*36;
       const height=51-6*Math.abs(pitch);
-      box(x-eyeWidth/2,14+pitch*19-height/2,eyeWidth,height,11,navy);
+        if(skin?.eye)skin.eye(side,x,14+pitch*19,eyeWidth,height,navy);
+        else box(x-eyeWidth/2,14+pitch*19-height/2,eyeWidth,height,11,navy);
     }
     ctx.restore();
       skin?.head?.(ctx,reveal);

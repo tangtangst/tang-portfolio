@@ -1,7 +1,7 @@
 // Start before the large artwork scripts, then hand off to the original entry once.
 const finishWelcome=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  if(['#works','#gallery','#about','#beat'].includes(location.hash))return next=>next();
+  if(['#home','#works','#gallery','#about','#beat'].includes(location.hash))return next=>next();
   tangAudio.play('title');
   if(reduced.matches)return next=>next();
 
@@ -114,10 +114,13 @@ const finishWelcome=(()=>{
   }
   function visibility(){last=null}
   function frame(now){
+    const before=elapsed;
     if(last!==null&&!document.hidden)elapsed+=Math.min(.05,(now-last)/1000);
     last=now;
     // Do not signal completion until the opening scene is ready.
     if(!ready)elapsed=Math.min(elapsed,1);
+    // Discard a blocked loading cue when the WELCOME screen wipes away.
+    if(before<1.57&&elapsed>=1.57)tangAudio.stopAccent();
     if(ready&&(elapsed>=2||reduced.matches)){
       tangAudio.stopAccent();
       canvas.remove();

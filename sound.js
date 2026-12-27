@@ -5,6 +5,7 @@ const tangAudio=(()=>{
   const music=new Audio();
   const tracks={title:'arcade-idle.mp3?v=13',action:'arcade-play.mp3?v=15',bgm:'ambient.mp3'};
   const accents={fill:new Audio('jelly-fill.wav'),coin:new Audio('jelly-coin.wav')};
+  let activeAccent=null;
   let muted=false,blocked=false,track=null,clock=null,resume=false,request=0;
   let ambientSource=tracks.bgm;
   const positions=new Map();
@@ -12,7 +13,14 @@ const tangAudio=(()=>{
   // Minimum interval in ms, then layers: sample, gain, playback rate,
   // delay in seconds, optional ending rate and stereo pan [start,end].
   const cues={
+    sleigh:[400,['sleigh',.21,1,0,1,[-.58,-.16]]],
+    sleighExit:[400,['sleigh',.128,1.04,0,1.04,[.26,.68]]],
+    firework:[400,['firework',.156,1]],
     beatHit:[20,['beatHit',.56,1]],
+    resultSlide:[300,['swoosh',.106,1.3,0,.94,[.62,0]]],
+    resultChip:[60,['pop',.113,1.13]],
+    resultRank:[350,['bonus',.15,1.03],['sparkle',.093,1.16,.09]],
+    resultHop:[150,['bounce',.119,1.11]],
     hover:[130,['pop',.072,1.3]],
     letter:[55,['bloop',.115,1.15]],
     prizes:[400,['pop',.13,.92],['pop',.12,1.09,.078],['pop',.115,1.28,.156]],
@@ -55,6 +63,10 @@ const tangAudio=(()=>{
   }
   function sample(name){
     if(!buffers.has(name)){
+      if(name==='sleigh'){
+        buffers.set(name,sleighSample(context));
+        return buffers.get(name);
+      }
       const bytes=atob(toySamples[name]);
       const buffer=context.createBuffer(1,bytes.length/2,24000);
       const channel=buffer.getChannelData(0);
@@ -66,8 +78,10 @@ const tangAudio=(()=>{
     }
     return buffers.get(name);
   }
-  function fx(name,pitch=1){
+  function fx(name,pitch=1,group=null){
     if(muted||document.hidden||!context||context.state==='closed')return;
+    // The welcome animation can start before the interaction samples arrive.
+    if(typeof toySamples==='undefined')return;
     if(context.state!=='running'&&name==='hover')return;
     const [gap,...layers]=cues[name],now=performance.now();
     if(now-(last.get(name)??-Infinity)<gap||voices.size>=8)return;
@@ -90,7 +104,8 @@ const tangAudio=(()=>{
       }else gain.connect(context.destination);
       source.connect(gain);
       voices.add(source);
-      source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect();stereo?.disconnect()};
+      group?.add(source);
+      source.onended=()=>{voices.delete(source);group?.delete(source);source.disconnect();gain.disconnect();stereo?.disconnect()};
       source.start(start);
     }
   }
@@ -99,20 +114,42 @@ const tangAudio=(()=>{
     voices.clear();
   }
   function update(){
+    const pending=blocked||activeAccent?.pending;
     button.hidden=false;
     button.classList.toggle('silent',muted);
-    button.classList.toggle('pending',blocked&&!muted);
-    button.title=muted?'开启声音':blocked?'浏览器暂停了自动播放，轻点页面即可播放':'静音';
+    button.classList.toggle('pending',!!pending&&!muted);
+    button.title=muted?'开启声音':pending?'浏览器限制自动播放，轻点页面任意处即可听到声音':'静音';
     button.setAttribute('aria-label',button.title);
   }
   function stopAccent(){
+    activeAccent=null;
     for(const sound of Object.values(accents))sound.pause();
+    update();
+  }
+  function playAccent(cue){
+    if(muted||document.hidden||!cue||cue.busy)return;
+    const {sound}=cue;
+    cue.busy=true;
+    sound.currentTime=0;
+    sound.play().then(()=>{
+      if(cue!==activeAccent)return;
+      cue.pending=false;
+      update();
+    }).catch(error=>{
+      if(cue!==activeAccent)return;
+      cue.busy=false;
+      cue.pending=error.name==='NotAllowedError';
+      update();
+    });
   }
   function accent(name){
-    if(muted||document.hidden)return;
-    const sound=accents[name];
-    sound.currentTime=0;
-    sound.play().catch(()=>{}); // Never replay a missed effect after its animation.
+    stopAccent();
+    if(muted)return;
+    activeAccent={sound:accents[name],pending:true,busy:false};
+    playAccent(activeAccent);
+  }
+  function retryAccent(){
+    if(activeAccent?.pending)playAccent(activeAccent);
   }
   function stop(){
     request++;
@@ -168,9 +205,10 @@ const tangAudio=(()=>{
     if(!e.isTrusted||button.contains(e.target)||muted)return;
     if(e.type==='keydown'&&(e.repeat||e.metaKey||e.altKey||e.ctrlKey))return;
     if(!context||context.state!=='running')unlock();
+    retryAccent();
     if(track&&music.paused&&!music.ended)attempt();
   }
-  for(const ev of ['pointerdown','pointerup','click','keydown'])
+  for(const ev of ['pointerdown','pointerup','touchend','click','keydown'])
     document.addEventListener(ev,activate,true);
   document.addEventListener('pointerover',e=>{
     const target=e.target.closest('button:enabled');
@@ -178,14 +216,15 @@ const tangAudio=(()=>{
       fx('hover',.93);
   });
   button.addEventListener('click',()=>{
-    muted=!(blocked||muted);
+    muted=!(blocked||activeAccent?.pending||muted);
     music.muted=muted;
     if(muted){quiet();stopAccent()}
     else{
       blocked=false;
       unlock();
+      retryAccent();
       if(track&&music.paused&&!music.ended)attempt();
-      else fx('on');
+      else if(!activeAccent?.pending)fx('on');
     }
     update();
   });

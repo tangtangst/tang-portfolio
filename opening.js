@@ -201,7 +201,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const duration = 13.08;
   const entryDuration=.94;
-  const preview=['#works','#gallery','#about','#beat'].includes(location.hash);
+  const preview=['#home','#works','#gallery','#about','#beat'].includes(location.hash);
   let entry=reduced.matches||preview?entryDuration:0;
   let queued=false,wasWiping=false;
   const drawTitle=makeLetters(ctx);
@@ -680,7 +680,7 @@
       if(location.hash==='#beat')openBeat();
       else if(location.hash==='#gallery')openGallery();
       else if(location.hash==='#about')openAbout();
-      else openProjects();
+      else if(location.hash==='#works')openProjects();
     }
   });
 })();

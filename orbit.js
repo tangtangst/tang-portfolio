@@ -4,7 +4,7 @@ function makeOrbit(ctx,art,skins) {
   const decor=makeHomeDecor(ctx,skins);
   const lift=makeRabbitLift(ctx,skins);
   let models;
-  function prepareModels(){ return models??=makeToyModels(); }
+  function prepareModels(){ return models??=makeToyModels(false,{faces:false}); }
   if(window.requestIdleCallback) requestIdleCallback(prepareModels,{timeout:1800});
   else setTimeout(prepareModels,100);
   const tau=2*Math.PI;

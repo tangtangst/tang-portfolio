@@ -89,6 +89,7 @@ homeSkins.register('christmas','圣诞',function christmas(redraw) {
   const gift=new Image();
   gift.src='skins/gift.svg';
   return {
+    event:makeHolidaySky('christmas'),
     layer,
     gift,
     music:'skins/christmas.mp3?v=25',

@@ -4,7 +4,8 @@
   background:linear-gradient(#ffb4d7,#ffe0f2)
 }
 .tang-beat[data-mode="entry"] {background:transparent}
-.tang-beat:is([data-mode="play"],[data-mode="pause"],[data-mode="result"]) {background:linear-gradient(#7ccfff,#becffb)}
+.tang-beat:is([data-mode="play"],[data-mode="pause"]) {background:linear-gradient(#7ccfff,#becffb)}
+.tang-beat[data-mode="result"] {background:linear-gradient(115deg,#c8efff,#ffe1ef,#ffd6ec,#d5ddff)}
 body:has(.tang-beat:not([hidden])) .intro-sound {display:none}
 .beat-frame {
   position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);

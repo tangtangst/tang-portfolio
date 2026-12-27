@@ -1,6 +1,6 @@
 // All rendering paths share geometry, materials, and the camera.
-function makeToyModels(withExtras=false) {
-  const {vertices,indices,models}=buildToys(withExtras);
+function makeToyModels(withExtras=false,{faces=true}={}) {
+  const {vertices,indices,models}=buildToys(withExtras,faces);
   let gpu,software,current;
   try { gpu=makeGpuToys(vertices,indices,models); }
   catch(error){console.warn('Switching to software 3D',error)}
@@ -18,7 +18,7 @@ function makeToyModels(withExtras=false) {
   };
 }
 
-function buildToys(withExtras) {
+function buildToys(withExtras,faces=true) {
   const vertices=[], indices=[], models={};
   const pi=Math.PI, tau=pi*2, sin=Math.sin, cos=Math.cos;
   const navy=0x172258;
@@ -103,6 +103,7 @@ function buildToys(withExtras) {
     }
   }
   function eyes(y,z,k) {
+    if(!faces)return;
     for(const side of [-1,1]) {
       for(const s of [-1,1]) {
         const x=s*13*k;
@@ -168,7 +169,45 @@ function buildToys(withExtras) {
     ball(0,-48,0,10,10,10,0xbb8df2);
     for(const s of [-1,1])ball(42*s,6,0,5,11,10,0xe65593);
   });
-  robotModel('robot',0xff80b7);
+  // The about page keeps its original smiley toys. The orbit uses the beat display.
+  if(withExtras)robotModel('robot',0xff80b7);
+  else model('robot',()=>{
+    const pink=0xff80b7,berry=0xe75492,cream=0xfff9ee,grape=0xb585f5,blue=0x55c9ff;
+    function pad(x,y,w,h,r,z,depth,bevel,color){
+      const l=x-w/2,t=y-h/2,b=y+h/2,right=x+w/2;
+      const points=[];
+      for(let j=0;j<4;j++)for(let i=0;i<=14;i++){
+        const a=(j-1+i/14)*pi/2;
+        points.push([(j===0||j===1?right-r:l+r)+r*cos(a),(j===0||j===3?t+r:b-r)+r*sin(a)]);
+      }
+      body(points,z,depth,bevel,color);
+    }
+    // Turn a rounded ear pad onto each side.
+    function ear(side){
+      const base=vertices.length;
+      pad(0,5,32,35,13,43,9,4,0x976ddd);
+      pad(0,5,30,33,12,46,8,3.7,grape);
+      pad(0,5,25,28,10,49,6,2.9,cream);
+      pad(0,5,21,24,8,51,6,2.9,blue);
+      for(let i=base;i<vertices.length;i+=9)for(let j=i;j<=i+3;j+=3){
+        const x=vertices[j];vertices[j]=side*vertices[j+2];vertices[j+2]=-side*x;
+      }
+    }
+    pad(0,5.5,84,65,17,0,40,9,pink);
+    ball(0,-27,0,7,3.5,6,berry);
+    ball(0,-36,0,2.8,12,2.8,navy);
+    ball(0,-49,0,9.7,9.7,9.7,grape);
+    for(const side of [-1,1]){
+      ear(side);
+      pad(0,6,66,43,12,20*side,4.5,2.1,0xec619d);
+      pad(0,5,65,43,12,21*side,5,2.3,0xffdbea);
+      pad(0,5,59.7,37.7,9.5,22.5*side,5,2.3,0x252c66);
+      for(let i=0;i<5;i++){
+        const h=[10,19,26,15,21][i];
+        pad(side*(i-2)*9.2,5,5.45,h,2.69,25*side,2.5,1.1,[0x52dbff,0x77edff,0xffdd63,0xff85bb,0xffa6cf][i]);
+      }
+    }
+  });
   const starModel=(name,color)=>model(name,()=>{
     star(50,0,26,color);
     eyes(-2,13,1.04);

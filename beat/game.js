@@ -136,10 +136,13 @@ function wipe(t,second){
    if(show){b.className='beat-pill';b.textContent=label}
    b.onclick=action;ui.append(b);return b;
  }
+ let resultScene;
  function setMode(next){
    cancelAnimationFrame(frame);
+   resultScene?.stop();
+   resultScene=null;
    mode=root.dataset.mode=next;
-   if(art.stage)art.stage.hidden=!['play','pause','result'].includes(next);
+   if(art.stage)art.stage.hidden=!['play','pause'].includes(next);
    if(art.select24)art.select24.hidden=true;
    if(art.select25)art.select25.hidden=true;
    ui.replaceChildren();
@@ -263,19 +266,22 @@ function wipe(t,second){
    at(470,655,0,2.01,()=>{
      c.rotate((song?.058:-.058)+sway*.084);
      c.translate(0,-114-(reduced.matches?0:5*bounce+12*Math.abs(touch)));
-     // Outline the sticker behind the original articulated rabbit.
+     rabbitSticker(turn,pitch,kick,{head(){bandPhones();bow(63,-51,.46,.39)}})
+   })
+ }
+ function rabbitSticker(turn,pitch,kick,pose){
+     // The outline and the articulated rabbit share the same pose.
      at(0,0,-.15*kick,1,()=>{
        el(0,72,62,W,null,0,49);
-       for(const d of [-1,1])at(d*42,107+d*kick*9,d*.1+kick*.2,1,()=>el(0,0,40,W,null,0,19))
+       for(const d of [-1,1])at(d*42,(pose.footY?.(d)??(108+d*kick*9))-1,d*.1+kick*.2,1,()=>el(0,0,40,W,null,0,19))
      });
      at(0,-65,.07*turn+.06*kick,1,()=>{
        c.translate(0,65+pitch*3);
-       for(const d of [-1,1])at(d*46-turn*14,-77,d*.31+turn*.09+kick*.18,1,()=>el(0,0,25,W,null,0,61));
+       for(const d of [-1,1])at(d*46-turn*14,-77,d*(.31+(pose.earSpread??0))+turn*.09+kick*.18,1,()=>el(0,0,25,W,null,0,61));
        path('M-100 5 C-100 -41 -61 -66 0 -66 C61 -66 100 -41 100 5 C100 44 60 68 0 68 C-60 68 -100 44 -100 5',W,W,8);
        for(const k of [-1,1])at(99*k,12,.16*k,1,()=>rec(-21,-35,48,71,W,19))
      });
-     sprite.rabbit(turn,pitch,kick,{head(){bandPhones();bow(63,-51,.46,.39)}})
-   })
+     sprite.rabbit(turn,pitch,kick,pose)
  }
  function drawMenu(){
    beginFrame();
@@ -317,7 +323,7 @@ function wipe(t,second){
    c.restore()
  }
  function menu(){
-   music.pause();setMode('menu');
+   setMode('menu');
    over='';gaze.tx=gaze.ty=gaze.x=gaze.y=0;
    function region(id,label,x,y,w,h,action){
      const target=button(label,x-w/2,y-h/2,w,h,action);
@@ -379,12 +385,17 @@ function wipe(t,second){
    root.setAttribute('aria-label','选曲 · '+songs[song]);
    art.select24.hidden=song!==0;
    art.select25.hidden=song!==1;
+   playPreview();
+ }
+ // Results and song select share one quiet preview, including its playhead.
+ function playPreview(){
    music.muted=tangAudio.muted;
    // Separate loudness-matched previews also work on devices with fixed media volume.
    const url='beat/preview'+(24+song)+'.mp3';
    if(music.getAttribute('src')!==url)music.src=url;
    music.loop=true;music.volume=1;
-   if(!music.muted&&music.paused)music.play().catch(()=>{});
+   if(music.muted||document.hidden){music.pause();return}
+   if(music.paused)music.play().catch(()=>{});
  }
  function changeSong(){
    song=1-song;tangAudio.fx('slide');sample()
@@ -628,28 +639,25 @@ function wipe(t,second){
    if(mode!=='play')return;
    music.pause();
    pausedHolds=notes.filter(n=>n.state==='held');
-   setMode('pause');overlay(failed===true?'音频加载失败':'暂停演奏',false,failed===true)
+   setMode('pause');overlay(failed===true?'音频加载失败':'暂停演奏',failed===true)
  }
  let lastOverlay;
- function overlay(title,result,failed,redraw=false){
-   lastOverlay={title,result,failed};
+ function overlay(title,failed,redraw=false){
+   lastOverlay={title,failed};
    paintStage(now());
    rec(0,0,1600,900,'#4036837a');
    rec(407,240,786,442,'#725dba',55);
    rec(407,225,786,442,'#fff6fb',55,'#ff9dc9',9);
    txt(title,800,314,62,R,'it');
    txt(songs[song]+'   ·   '+levels[level],800,391,35,N);
-   if(result){
-     txt('得分 '+score+'     最高连击 '+maxCombo,800,454,37,N);
-     txt('PERFECT '+perfect+'     GOOD '+good+'     MISS '+miss,800,511,26,V)
-   }else if(!failed){
+   if(!failed){
      txt('←      ↓      →',800,460,39,V);
      txt('金色长条按住到尾端',800,513,25,N)
    }
    if(redraw)return;
    button('返回选曲',459,563,209,72,menu,true);
    button('重新演奏',696,563,209,72,play,true);
-   if(!result&&!failed)button('继续演奏',933,563,209,72,resume,true);
+   if(!failed)button('继续演奏',933,563,209,72,resume,true);
    else button('返回首页',933,563,209,72,exit,true)
  }
  new ResizeObserver(redrawStatic).observe(canvas);
@@ -658,17 +666,25 @@ function wipe(t,second){
  function redrawStatic(){
    // Entry and play already redraw on the next frame. Restore idle screens too.
    if(mode==='menu')drawMenu();
-   if(mode==='pause'||mode==='result'){
-     overlay(lastOverlay.title,lastOverlay.result,lastOverlay.failed,true)
-   }
+   if(mode==='pause')overlay(lastOverlay.title,lastOverlay.failed,true);
+   if(mode==='result')resultScene?.redraw();
  }
  music.addEventListener('ended',()=>{
    if(mode!=='play')return;
-   judge(now());setMode('result');overlay('演奏结束',true);tangAudio.fx('reveal')
+   judge(now());
+   for(const n of notes)if(n.state!=='done')evaluate(n,'MISS',now());
+   setMode('result');
+   playPreview();
+   resultScene=makeBeatResult(
+     {song:songs[song],difficulty:levels[level],level,score,maxCombo,perfect,good,miss},
+     {c,beginFrame,art,at,rec,el,path,grd,spark,pix,heart,sweetNote,bandPhones,rabbitSticker},
+     {root,button,menu,play,exit,reduced}
+   );
+   resultScene.start()
  });
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden){music.pause();pause()}
-   else if(mode==='menu')sample()
+   else if(mode==='menu'||mode==='result')playPreview()
  });
  window.addEventListener('blur',()=>pause());
  window.addEventListener('keydown',e=>{

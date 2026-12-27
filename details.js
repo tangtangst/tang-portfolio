@@ -1,6 +1,6 @@
 function makeDetails(onReturn) {
   const projects=[
-    {name:'菜鸟双十一运营活动',folder:'cainiao',height:36424},
+    {name:'菜鸟国货节运营活动',folder:'cainiao',height:36426,version:'?v=2'},
     {name:'超甜 APP 改版',folder:'chaotian',height:69677}
   ];
   const view=document.querySelector('.case-view');
@@ -118,7 +118,7 @@ function makeDetails(onReturn) {
       image.alt=n===0?project.name+' · 作品详情':'';
       image.loading=n<count?'eager':'lazy';
       image.decoding='async';
-      image.src='works/'+project.folder+'/'+n+'.png';
+      image.src='works/'+project.folder+'/'+n+'.png'+(project.version||'');
       scroll.append(image);
       if(n<count)first.push(image.decode());
     }

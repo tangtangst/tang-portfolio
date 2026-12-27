@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="519" height="450" viewBox="-7 -9 173 150" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<defs><g id="santa">
+<!-- parcel pile -->
+<g transform="rotate(-16 35 77)">
+<rect x="11" y="61" width="47" height="36" rx="5" fill="#3bb792"/>
+<path fill="#ffda5f" d="M28 61H36V97H28Z"/>
+<path d="M31 62C5 60 18 38 31 62C31 38 57 48 31 62Z" stroke="#ffda5f" stroke-width="5"/>
+<rect x="7" y="60" width="54" height="10" rx="3" fill="#6bdbb0"/>
+<path d="M28 60h8v10h-8Z" fill="#fff2b6"/>
+</g>
+<!-- wave behind head -->
+<path d="M68 85 Q40 83 37 55L49 52Q54 64 70 62Z" fill="#de254d"/>
+<path d="M34 56C24 53 20 35 30 32Q42 28 43 40C49 31 57 43 46 53Z" fill="#fa3c58"/>
+<rect x="29" y="49" width="24" height="10" rx="5" transform="rotate(-15 40 55)" fill="#fff7e6"/>
+<path d="M41 102C42 61 66 58 81 59Q122 61 122 109Z" fill="#f63354"/>
+<path d="M56 43Q49 24 71 12C39 7 46 35 40 32Q38-1 67 0Q99-3 110 35" fill="#ff3851"/>
+<path d="M41 33Q44 3 82 12Q99 19 105 34L61 45L62 23Q50 21 41 33" fill="#ef234a"/>
+<circle cx="41" cy="30" r="8" fill="#fff9ed"/>
+<path d="M57 38Q52 46 56 52C41 62 58 76 63 74C62 86 76 92 85 87C92 98 106 92 108 83C125 82 127 63 118 56L111 38Z" fill="#fff9e9"/>
+<rect x="65" y="29" width="51" height="38" rx="18" fill="#ffca9b"/>
+<path d="M62 41Q76 28 110 35" stroke="#fff9ee" stroke-width="15"/>
+<path d="M64 41Q82 32 106 35" stroke="white" stroke-width="5"/>
+<rect x="79" y="45" width="5" height="10" rx="2.5" fill="#252750"/>
+<rect x="104" y="45" width="5" height="10" rx="2.5" fill="#252750"/>
+<ellipse cx="74" cy="56" rx="6" ry="3.5" fill="#ff8b84"/>
+<ellipse cx="112" cy="55" rx="5" ry="3" fill="#ff8b84"/>
+<path d="M89 63Q97 80 104 63" fill="#ca4852"/>
+<path d="M96 59Q83 54 74 66Q88 72 96 63Q103 71 117 65Q109 53 96 59Z" fill="white"/>
+<ellipse cx="96" cy="56" rx="7" ry="5" fill="#ff8c76"/>
+<path d="M113 84Q126 81 128 78" stroke="#ff3952" stroke-width="17"/>
+<path d="M118 78l3 10" stroke="#fff9ef" stroke-width="8"/>
+<path d="M125 78C119 68 131 68 132 73C144 65 148 86 133 86Q125 86 125 78" fill="#ed284e"/>
+<!-- runners -->
+<path d="M38 113l-8 16M109 112l5 17M9 129H125Q161 129 155 111Q151 103 145 111" stroke="#ffca39" stroke-width="6"/>
+<path d="M4 75Q26 93 95 91Q126 91 135 73Q141 118 103 119H49Q13 118 4 75" fill="#ff3954"/>
+<path d="M16 99Q42 117 104 112Q127 110 134 92Q131 120 103 120H47Q28 118 16 99" fill="#e32b51"/>
+<path d="M6 77Q19 90 91 90Q122 91 133 74" stroke="#ffdc5f" stroke-width="7"/>
+<path d="M69 94l4 6 7 1-5 5 1 7-7-3-7 3 1-7-5-5 7-1Z" fill="#fff3bb"/>
+</g></defs>
+<use href="#santa" stroke="white" stroke-width="7"/>
+<path d="M8 129H125Q161 129 155 111Q151 103 145 111" stroke="white" stroke-width="12"/>
+<use href="#santa"/>
+</svg>

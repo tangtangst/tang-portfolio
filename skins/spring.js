@@ -78,6 +78,7 @@ homeSkins.register('spring','春节',function spring(redraw) {
     stamp(ctx,packet,packetX*w-35*u,.709*h-38*u,70*u);
   }
   return {
+    event:makeHolidaySky('spring'),
     animated:true,sky,clouds,gift:packet,music:'skins/spring.mp3',
     head(ctx,alpha){ stamp(ctx,lion,6,-100,89,alpha); },
     body(ctx,alpha){ stamp(ctx,scarf,-66,46,132,alpha); }

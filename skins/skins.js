@@ -16,21 +16,27 @@ const homeSkins = (() => {
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     let frame=0,last=0;
     function animate(now) {
-      if(now-last>=1000/24) {
+      if(current.event?.advance(now) || (current.animated && now-last>=1000/24)) {
         last=now;
         repaintDecor();
       }
-      frame=requestAnimationFrame(animate);
+      if(current.animated || current.event?.playing)frame=requestAnimationFrame(animate);
     }
     function syncMotion() {
       cancelAnimationFrame(frame);
-      if(current.animated && home.dataset.state==='done' && !reduce.matches && !document.hidden)
-        frame=requestAnimationFrame(animate);
+      frame=0;
+      current.event?.stop();
+      if(home.dataset.state==='done' && !reduce.matches && !document.hidden){
+        if(current.animated)frame=requestAnimationFrame(animate);
+        current.event?.start(()=>{
+          if(!current.animated)frame=requestAnimationFrame(animate);
+        });
+      }
     }
     new MutationObserver(syncMotion).observe(home,{attributeFilter:['data-state']});
     reduce.addEventListener('change',()=>{
       syncMotion();
-      if(current.animated && home.dataset.state==='done')refresh();
+      if((current.animated||current.event) && home.dataset.state==='done')refresh();
     });
     document.addEventListener('visibilitychange',syncMotion);
     function select(id) {
@@ -38,6 +44,7 @@ const homeSkins = (() => {
       if(!cache.has(id))cache.set(id,entry.create(()=>{
         if(home.dataset.state==='done')refresh();
       }));
+      current?.event?.stop();
       current?.layer?.remove();
       current=cache.get(id);
       home.dataset.skin=id;

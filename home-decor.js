@@ -67,6 +67,7 @@ function makeHomeDecor(ctx,skins) {
     const u=s*.54;
     ctx.save();
     ctx.globalAlpha*=alpha;
+    skins.current.event?.draw(ctx,w,h,s);
     if(skins.current.sky)skins.current.sky(ctx,w,h,s);
     else {
       stamp(glint,Math.max(.05*w,w/2-255*s),.168*h,30*u);
