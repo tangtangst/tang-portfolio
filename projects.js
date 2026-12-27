@@ -312,7 +312,7 @@ function makeProjects(home,orbit,onExit) {
     if(hovered!==null&&hovered!==lastHovered&&pos===target)tangAudio.fx('hover');
     lastHovered=hovered;
     if(hovered!==null) {
-      const label='0'+(index(hovered)+1)+'   '+(index(hovered)?'超甜 APP 改版':'菜鸟国货节运营活动')+'  ↗';
+      const label='0'+(index(hovered)+1)+'   '+(index(hovered)?'超甜 APP 改版':'菜鸟双十一运营活动')+'  ↗';
       const hint=page.querySelector('.work-hint');
       hint.textContent=label;
       hint.hidden=false;

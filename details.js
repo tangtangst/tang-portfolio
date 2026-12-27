@@ -1,6 +1,6 @@
 function makeDetails(onReturn) {
   const projects=[
-    {name:'菜鸟国货节运营活动',folder:'cainiao',height:36426,version:'?v=2'},
+    {name:'菜鸟双十一运营活动',folder:'cainiao',height:36426,version:'?v=2'},
     {name:'超甜 APP 改版',folder:'chaotian',height:69677}
   ];
   const view=document.querySelector('.case-view');
